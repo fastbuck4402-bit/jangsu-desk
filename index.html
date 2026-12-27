@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="장수 자산세금">
+<meta name="theme-color" content="#1B5E4F">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<title>장수 자산·세금 장부</title>
+<style>
+  :root {
+    --ground: #F2F5F4;
+    --card: #FFFFFF;
+    --fill: #E7EDEB;
+    --text: #15211E;
+    --quiet: #5B6B66;
+    --faint: #8FA09A;
+    --key: #1B5E4F;
+    --key-soft: #E2EFEA;
+    --on-key: #FFFFFF;
+    --accent: #D99A2E;
+    --danger: #C0392B;
+    --danger-soft: #FDEEEB;
+    --ok: #13734B;
+    --ok-soft: #E4F5EC;
+    --warn: #9A6700;
+    --warn-soft: #FAF3E4;
+    --line: rgba(21, 33, 30, .09);
+    --shadow: 0 8px 24px rgba(21, 33, 30, .07);
+    --shadow-lg: 0 14px 36px rgba(21, 33, 30, .16);
+    --hero-bg: linear-gradient(135deg, #123E34 0%, #1B5E4F 62%, #247864 100%);
+    --r-card: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0F1513;
+      --card: #17201D;
+      --fill: rgba(255,255,255,.08);
+      --text: #EEF3F1;
+      --quiet: #A3B4AE;
+      --faint: #6D8079;
+      --key: #34A588;
+      --key-soft: rgba(52,165,136,.18);
+      --on-key: #091713;
+      --accent: #E6B352;
+      --danger: #FF7B70;
+      --danger-soft: rgba(255,123,112,.16);
+      --ok: #4FD19A;
+      --ok-soft: rgba(79,209,154,.16);
+      --warn: #F2C96B;
+      --warn-soft: rgba(242,201,107,.16);
+      --line: rgba(255,255,255,.09);
+      --shadow: 0 10px 28px rgba(0,0,0,.38);
+      --hero-bg: linear-gradient(135deg, #0E2F28 0%, #164C3F 62%, #1E6554 100%);
+    }
+  }
+  html[data-theme="stage"] {
+    --ground: #0D0F13;
+    --card: #161A22;
+    --fill: rgba(255,255,255,.08);
+    --text: #F4F5F7;
+    --quiet: #9DA4B2;
+    --faint: #687080;
+    --key: #E6AB44;
+    --key-soft: rgba(230,171,68,.16);
+    --on-key: #14110B;
+    --accent: #F0BC5E;
+    --danger: #FF7B70;
+    --danger-soft: rgba(255,123,112,.16);
+    --ok: #5BD196;
+    --ok-soft: rgba(91,209,150,.15);
+    --line: rgba(255,255,255,.09);
+    --hero-bg: linear-gradient(135deg, #1B1F28 0%, #272B36 55%, #3B321C 100%);
+  }
+  html[data-theme="studio"] {
+    --ground: #F4F5F9;
+    --card: #FFFFFF;
+    --fill: #EAEDF4;
+    --text: #141823;
+    --quiet: #5C6577;
+    --faint: #8F98A9;
+    --key: #4F46E5;
+    --key-soft: rgba(79,70,229,.10);
+    --on-key: #FFFFFF;
+    --accent: #4F46E5;
+    --danger: #E11D48;
+    --danger-soft: #FFE8EE;
+    --ok: #0F7B55;
+    --ok-soft: #E3F7EF;
+    --line: rgba(20,24,35,.08);
+    --hero-bg: linear-gradient(135deg, #312E81 0%, #4F46E5 60%, #7C3AED 100%);
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="studio"] {
+      --ground: #0E1016;
+      --card: #171B26;
+      --fill: rgba(255,255,255,.08);
+      --text: #F2F4F8;
+      --quiet: #A5AEBF;
+      --faint: #70798C;
+      --key: #818CF8;
+      --key-soft: rgba(129,140,248,.18);
+      --on-key: #0F1117;
+      --line: rgba(255,255,255,.09);
+      --hero-bg: linear-gradient(135deg, #1E1B4B 0%, #3730A3 62%, #5B21B6 100%);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--ground); color: var(--text);
+    font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; padding: 0; }
+  button:active { opacity: .85; transform: scale(.985); }
+
+  .app {
+    max-width: 820px; margin: 0 auto;
+    padding: calc(12px + env(safe-area-inset-top)) 16px calc(108px + env(safe-area-inset-bottom));
+    min-height: 100vh;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .brand { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.035em; line-height: 1.15; white-space: nowrap; }
+  .ver-pill {
+    font-size: 11px; font-weight: 700; color: var(--key); background: var(--key-soft);
+    padding: 3px 8px; border-radius: 999px; letter-spacing: .01em;
+  }
+  .head-btns { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+  .icon-btn {
+    height: 36px; min-width: 36px; padding: 0 11px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--line); color: var(--text);
+    font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  /* Main 3 Tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    background: var(--fill); padding: 4px; border-radius: 15px; margin-bottom: 14px;
+  }
+  .tab {
+    height: 40px; border-radius: 11px; font-size: 14px; font-weight: 700; color: var(--quiet);
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .tab.on { background: var(--card); color: var(--key); box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+
+  /* Hero */
+  .hero {
+    background: var(--hero-bg); color: #FFFFFF; border-radius: 20px; padding: 16px 18px;
+    margin-bottom: 14px; box-shadow: var(--shadow);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .hero-kicker { font-size: 12px; opacity: .82; font-weight: 600; margin-bottom: 4px; }
+  .hero-main { font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
+  .hero-sub { font-size: 12.5px; opacity: .86; margin-top: 4px; }
+  .hero-badge {
+    flex: 0 0 auto; background: #FFFAF0; color: #B43726;
+    font-size: 18px; font-weight: 900; padding: 10px 14px; border-radius: 14px;
+    min-width: 74px; text-align: center;
+  }
+  .hero-badge.ok { background: rgba(255,255,255,.16); color: #FFFFFF; font-size: 13px; font-weight: 700; }
+
+  /* Controls */
+  .ctrl-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .search-box {
+    flex: 1; display: flex; align-items: center; gap: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 13px;
+    padding: 0 12px; height: 42px;
+  }
+  .search-box input { flex: 1; border: none; background: transparent; outline: none; font-size: 14.5px; min-width: 0; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; height: 33px; padding: 0 13px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--line); color: var(--quiet);
+    font-size: 13px; font-weight: 700;
+  }
+  .chip.on { background: var(--key); color: var(--on-key); border-color: transparent; }
+
+  .month-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 8px 10px; margin-bottom: 12px;
+  }
+  .month-bar .m-lbl { font-size: 15px; font-weight: 800; }
+  .month-bar button {
+    width: 34px; height: 34px; border-radius: 10px; background: var(--fill);
+    font-size: 17px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  .sum-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .sum-box {
+    background: var(--card); border: 1px solid var(--line); border-radius: 15px; padding: 12px 13px;
+  }
+  .sum-box .k { font-size: 11.5px; color: var(--quiet); font-weight: 600; }
+  .sum-box .v { font-size: 17px; font-weight: 800; margin-top: 3px; letter-spacing: -.02em; }
+  .sum-box .v.ok { color: var(--ok); }
+  .sum-box .v.danger { color: var(--danger); }
+
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; font-weight: 700; color: var(--quiet); margin: 4px 2px 8px;
+  }
+
+  /* List Cards */
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+  .item-card {
+    width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card);
+    padding: 14px 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    text-align: left; box-shadow: 0 3px 12px rgba(0,0,0,.03);
+  }
+  .item-left { min-width: 0; flex: 1; }
+  .item-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .item-title { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+  .item-sub { font-size: 13px; color: var(--quiet); margin-top: 4px; }
+  .item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: 0 0 auto; }
+  .badge {
+    font-size: 11.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.danger { background: var(--danger-soft); color: var(--danger); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.neutral { background: var(--fill); color: var(--quiet); }
+  .badge.key { background: var(--key-soft); color: var(--key); }
+  .tiny-note { font-size: 11px; color: var(--faint); font-weight: 600; }
+
+  /* Tax 12-Month Grid */
+  .cal-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 12px; margin-bottom: 14px;
+  }
+  .cal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .cal-cell {
+    background: var(--fill); border-radius: 12px; padding: 9px 4px; text-align: center;
+    border: 2px solid transparent;
+  }
+  .cal-cell.has { background: var(--ok-soft); }
+  .cal-cell.due { background: var(--danger-soft); }
+  .cal-cell.sel { border-color: var(--key); }
+  .cal-cell .cm { font-size: 12px; font-weight: 800; color: var(--text); }
+  .cal-cell .ct { font-size: 10.5px; font-weight: 700; color: var(--quiet); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-cell.has .ct { color: var(--ok); }
+  .cal-cell.due .ct { color: var(--danger); }
+
+  /* Tax Checklist Row */
+  .tax-row {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px 14px; display: flex; align-items: center; gap: 11px;
+  }
+  .chk {
+    width: 26px; height: 26px; border-radius: 50%; flex: 0 0 auto;
+    border: 2px solid var(--key); display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 900; color: #FFFFFF;
+  }
+  .chk.on { background: var(--ok); border-color: var(--ok); }
+  .tax-body { flex: 1; min-width: 0; text-align: left; }
+  .tax-body.done .item-title { text-decoration: line-through; opacity: .55; }
+
+  /* Empty */
+  .empty {
+    background: var(--card); border: 1px dashed var(--line); border-radius: 20px;
+    padding: 36px 18px; text-align: center; color: var(--quiet);
+  }
+  .empty .big { font-size: 36px; margin-bottom: 8px; }
+  .empty strong { display: block; font-size: 16px; color: var(--text); margin-bottom: 5px; }
+  .empty p { font-size: 13.5px; margin: 0 0 14px; line-height: 1.5; }
+  .btn-soft {
+    height: 40px; padding: 0 16px; border-radius: 999px; background: var(--key-soft);
+    color: var(--key); font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  /* Floating Add Bar */
+  .fab-wrap {
+    position: fixed; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom));
+    display: flex; justify-content: center; pointer-events: none; z-index: 30;
+  }
+  .fab {
+    pointer-events: auto; height: 50px; padding: 0 24px; border-radius: 999px;
+    background: var(--key); color: var(--on-key); font-size: 15px; font-weight: 800;
+    box-shadow: var(--shadow-lg); display: inline-flex; align-items: center; gap: 7px;
+  }
+
+  /* Modals / Sheets */
+  .overlay {
+    display: none; position: fixed; inset: 0; background: rgba(10, 16, 14, .52);
+    z-index: 60; align-items: flex-end; justify-content: center; padding: 0;
+  }
+  .overlay.open { display: flex; }
+  @media (min-width: 640px) { .overlay { align-items: center; padding: 20px; } }
+  .sheet {
+    width: 100%; max-width: 520px; max-height: 92vh; background: var(--card);
+    border-radius: 24px 24px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 -10px 40px rgba(0,0,0,.22);
+  }
+  @media (min-width: 640px) { .sheet { border-radius: 22px; } }
+  .sheet-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 15px 18px 12px; border-bottom: 1px solid var(--line);
+  }
+  .sheet-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+  .sheet-body { padding: 14px 18px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; flex: 1; }
+  .sheet-foot {
+    display: flex; gap: 8px; padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); background: var(--card);
+  }
+  .btn-flat {
+    flex: 1; height: 46px; border-radius: 13px; font-size: 15px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-primary { background: var(--key); color: var(--on-key); }
+  .btn-muted { background: var(--fill); color: var(--text); }
+  .btn-danger { background: var(--danger-soft); color: var(--danger); flex: 0 0 auto; padding: 0 18px; }
+
+  /* Form */
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--quiet); margin-bottom: 5px; }
+  .field input, .field select, .field textarea {
+    width: 100%; border: 1px solid var(--line); background: var(--fill);
+    border-radius: 12px; padding: 11px 12px; font-size: 15px; outline: none;
+  }
+  .field textarea { min-height: 70px; resize: vertical; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Tenant Detail Card (입주카드 ①~⑦ + ⑧) */
+  .card-kv {
+    border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-bottom: 14px;
+  }
+  .kv-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 14px; border-bottom: 1px solid var(--line);
+  }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-l { font-size: 11.5px; font-weight: 700; color: var(--quiet); margin-bottom: 2px; }
+  .kv-v { font-size: 15.5px; font-weight: 800; word-break: break-all; }
+  .kv-acts { display: flex; gap: 6px; flex: 0 0 auto; }
+  .mini-btn {
+    height: 32px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    background: var(--fill); color: var(--text); display: inline-flex; align-items: center; gap: 3px;
+    text-decoration: none;
+  }
+  .mini-btn.key { background: var(--key-soft); color: var(--key); }
+  .mini-btn.ok { background: var(--ok-soft); color: var(--ok); }
+
+  /* 3 Attachment Slots */
+  .doc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .doc-slot {
+    background: var(--fill); border: 1.5px dashed var(--line); border-radius: 14px;
+    padding: 10px 6px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .doc-slot.ok { border-style: solid; border-color: var(--key); background: var(--key-soft); }
+  .doc-thumb {
+    width: 100%; height: 64px; border-radius: 9px; background: rgba(255,255,255,.65);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    font-size: 20px; font-weight: 800; color: var(--key);
+  }
+  .doc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .doc-name { font-size: 12.5px; font-weight: 800; }
+  .doc-st { font-size: 10.5px; font-weight: 700; color: var(--quiet); }
+  .doc-slot.ok .doc-st { color: var(--ok); }
+  .privacy-note {
+    font-size: 11.5px; color: var(--key); background: var(--key-soft);
+    padding: 9px 12px; border-radius: 11px; font-weight: 600; line-height: 1.45;
+  }
+
+  /* Fullscreen Doc Viewer */
+  .doc-viewer {
+    display: none; position: fixed; inset: 0; background: #0C0F0E; color: #FFFFFF;
+    z-index: 90; flex-direction: column;
+  }
+  .doc-viewer.open { display: flex; }
+  .dv-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    background: rgba(12,15,14,.9); border-bottom: 1px solid rgba(255,255,255,.12);
+  }
+  .dv-body { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 12px; }
+  .dv-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+  .dv-foot {
+    display: flex; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+    background: rgba(12,15,14,.9); border-top: 1px solid rgba(255,255,255,.12);
+  }
+
+  /* Theme picker */
+  .theme-opt {
+    display: flex; align-items: center; gap: 12px; padding: 13px; border-radius: 15px;
+    background: var(--fill); border: 2px solid transparent; width: 100%; text-align: left; margin-bottom: 8px;
+  }
+  .theme-opt.on { border-color: var(--key); background: var(--key-soft); }
+  .t-sw { width: 42px; height: 42px; border-radius: 11px; flex: 0 0 auto; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: rgba(15, 23, 20, .92); color: #FFFFFF; padding: 10px 18px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 700; z-index: 120; opacity: 0; pointer-events: none; transition: opacity .2s;
+    white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+  }
+  .toast.show { opacity: 1; }
+  .hidden-input { display: none; }
+  #themeOverlay { z-index: 82; }
+  #docSlotOverlay { z-index: 84; }
+  #confirmOverlay { z-index: 95; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>장수 자산·세금</h1>
+      <span class="ver-pill">v1.0</span>
+    </div>
+    <div class="head-btns">
+      <button class="icon-btn" id="themeBtn" title="테마">🎨</button>
+      <button class="icon-btn" id="refreshBtn" title="새로고침">↻</button>
+      <button class="icon-btn" id="backupBtn">백업</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab" data-tab="assets">🏠 자산</button>
+    <button class="tab on" data-tab="rentals">📋 임대</button>
+    <button class="tab" data-tab="taxes">📅 세금</button>
+  </div>
+
+  <!-- TAB: ASSETS -->
+  <section id="secAssets" style="display:none">
+    <div class="hero" id="assetHero"></div>
+    <div class="chips" id="assetChips"></div>
+    <div class="sec-head"><span>보유 자산 (부동산 · 자동차)</span><span id="assetCount"></span></div>
+    <div id="assetList"></div>
+  </section>
+
+  <!-- TAB: RENTALS -->
+  <section id="secRentals">
+    <div class="hero" id="rentalHero"></div>
+    <div class="month-bar">
+      <button id="prevMonthBtn">‹</button>
+      <span class="m-lbl" id="monthLabel"></span>
+      <button id="nextMonthBtn">›</button>
+    </div>
+    <div class="sum-grid" id="rentSum"></div>
+    <div class="ctrl-row">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="search" id="rentalSearch" placeholder="① 이름 · ② 동 · ③ 세입자 검색" autocomplete="off">
+      </div>
+    </div>
+    <div class="sec-head"><span>전체 목록 (① 이름 · ② 동 · ③ 세입자)</span><span>가나다순</span></div>
+    <div id="rentalList"></div>
+  </section>
+
+  <!-- TAB: TAXES -->
+  <section id="secTaxes" style="display:none">
+    <div class="hero" id="taxHero"></div>
+    <div class="sum-grid" id="taxYearSum"></div>
+    <div class="sec-head"><span>연간 세금·신고 달력 (누르면 필터)</span><span id="taxCalClear" style="color:var(--key);cursor:pointer">전체</span></div>
+    <div class="cal-card"><div class="cal-grid" id="taxCalGrid"></div></div>
+    <div class="sec-head"><span>세금 · 납부 체크리스트</span><span id="taxCount"></span></div>
+    <div id="taxList"></div>
+  </section>
+</div>
+
+<div class="fab-wrap"><button class="fab" id="fabBtn">＋ 새 임대물건 등록</button></div>
+
+<!-- Hidden File Inputs -->
+<input type="file" id="docFileInput" class="hidden-input" accept="image/*,application/pdf,.pdf">
+<input type="file" id="importInput" class="hidden-input" accept="application/json,.json">
+
+<!-- RENTAL DETAIL CARD (입주카드 ①~⑦ + ⑧) -->
+<div class="overlay" id="rentalCardOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>입주카드</h2>
+      <div style="display:flex;gap:6px">
+        <button class="icon-btn" id="rcEditBtn">수정</button>
+        <button class="icon-btn" id="rcCloseBtn">닫기</button>
+      </div>
+    </div>
+    <div class="sheet-body" id="rcBody"></div>
+    <div class="sheet-foot">
+      <button class="btn-flat btn-danger" id="rcDelBtn">삭제</button>
+      <button class="btn-flat btn-primary" id="rcPayToggleBtn">이번 달 입금 체크</button>
+    </div>
+  </div>
+</div>
+
+<!-- RENTAL EDIT MODAL -->
+<div class="overlay" id="rentalEditOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="reHeading">임대물건 등록</h2>
+      <button class="icon-btn" id="reCloseBtn">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <div class="field"><label>① 이름 (상가·호실명) *</label><input id="reName" placeholder="예: 서울농약사, 하야트빌 201호"></div>
+      <div class="field"><label>② 주소 (동까지)</label><input id="reAddr" placeholder="예: 김천 자산동"></div>
+      <div class="field-row">
+        <div class="field"><label>③ 세입자</label><input id="reTenant" placeholder="예: 홍길동"></div>
+        <div class="field"><label>④ 연락처</label><input id="rePhone" type="tel" placeholder="010-1234-1234"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>⑤ 보증금 (원)</label><input id="reDeposit" type="number" inputmode="numeric" placeholder="20000000"></div>
+        <div class="field"><label>⑥ 임대료 (월, 원)</label><input id="reRent" type="number" inputmode="numeric" placeholder="500000"></div>
+      </div>
+      <div class="field"><label>⑦ 임대료 받는 계좌</label><input id="reAccount" placeholder="예: 농협 302-0000-0000-00"></div>
+      <div class="field-row">
+        <div class="field"><label>구분</label>
+          <select id="reKind"><option value="상가">상가</option><option value="주택">주택</option><option value="토지">토지</option><option value="창고">창고</option></select>
+        </div>
+        <div class="field"><label>매월 납부일 (일)</label><input id="rePayDay" type="number" min="1" max="31" placeholder="25"></div>
+      </div>
+      <div class="field"><label>계약 메모 (만기일·관리비 등)</label><textarea id="reMemo" placeholder="계약 만기, 특약, VAT 별도 여부 등"></textarea></div>
+      <div class="privacy-note">※ 입력한 정보와 ⑧ 첨부서류(계약서·신분증·계좌사본)는 외부로 전송되지 않고 이 휴대폰 안에만 저장됩니다.</div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-flat btn-muted" id="reCancelBtn">취소</button>
+      <button class="btn-flat btn-primary" id="reSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ASSET EDIT MODAL -->
+<div class="overlay" id="assetEditOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="aeHeading">자산 등록</h2>
+      <button class="icon-btn" id="aeCloseBtn">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <div class="field-row">
+        <div class="field"><label>종류</label>
+          <select id="aeType"><option value="부동산">부동산</option><option value="자동차">자동차</option></select>
+        </div>
+        <div class="field"><label>소유구분 / 명의</label>
+          <select id="aeOwner">
+            <option value="단독명의">단독명의</option>
+            <option value="공동명의(배우자)">공동명의(배우자)</option>
+            <option value="공동명의(형제)">공동명의(형제)</option>
+            <option value="가족명의">가족명의</option>
+            <option value="사업자명의">사업자명의</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>자산 이름 *</label><input id="aeName" placeholder="예: 율곡동 상가·토지 / SM7 (12가1234)"></div>
+      <div class="field"><label>위치 / 차량번호</label><input id="aeSub" placeholder="예: 김천시 율곡동 / 12가1234"></div>
+      <div class="field"><label>관련 세금 (콤마 구분)</label><input id="aeTaxes" placeholder="예: 재산세(7·9월), 종부세(12월) / 자동차세(6·12월)"></div>
+      <div class="field-row">
+        <div class="field"><label>보험 만기 / 검사일</label><input id="aeDueDate" type="date"></div>
+        <div class="field"><label>지분 / 메모</label><input id="aeMemo" placeholder="예: 지분 50%"></div>
+      </div>
+      <div class="field"><label>상세 메모</label><textarea id="aeNotes" placeholder="공시가격, 보험사, 검사소 등"></textarea></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-flat btn-danger" id="aeDelBtn" style="display:none">삭제</button>
+      <button class="btn-flat btn-muted" id="aeCancelBtn">취소</button>
+      <button class="btn-flat btn-primary" id="aeSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAX EDIT MODAL -->
+<div class="overlay" id="taxEditOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="teHeading">세금 일정 등록</h2>
+      <button class="icon-btn" id="teCloseBtn">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <div class="field"><label>세금 · 신고 이름 *</label><input id="teTitle" placeholder="예: 부가세 3차분, 재산세 1기, 자동차세"></div>
+      <div class="field-row">
+        <div class="field"><label>마감일 *</label><input id="teDate" type="date"></div>
+        <div class="field"><label>반복 주기</label>
+          <select id="teRepeat">
+            <option value="year">매년</option>
+            <option value="once">1회</option>
+            <option value="month">매월</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>분류</label>
+          <select id="teKind">
+            <option value="부가세">부가세</option>
+            <option value="종소세">종소세</option>
+            <option value="재산세">재산세</option>
+            <option value="종부세">종부세</option>
+            <option value="자동차세">자동차세</option>
+            <option value="보험/검사">보험/검사</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <div class="field"><label>예상 금액 (원)</label><input id="teAmount" type="number" inputmode="numeric" placeholder="비워둬도 됩니다"></div>
+      </div>
+      <div class="field"><label>메모 (대상 자산·가상계좌 등)</label><textarea id="teMemo" placeholder="예: 장수(510-06-43172), 홈택스 신고 등"></textarea></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-flat btn-danger" id="teDelBtn" style="display:none">삭제</button>
+      <button class="btn-flat btn-muted" id="teCancelBtn">취소</button>
+      <button class="btn-flat btn-primary" id="teSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- BACKUP / SETTINGS MODAL -->
+<div class="overlay" id="backupOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>백업 · 관리 <span class="ver-pill">v1.0</span></h2>
+      <button class="icon-btn" id="backupCloseBtn">닫기</button>
+    </div>
+    <div class="sheet-body">
+      <div class="privacy-note" style="margin-bottom:14px">
+        모든 자산·임대·세입자 연락처·계좌·신분증·계약서·세금 데이터는 <b>외부 서버에 전혀 올라가지 않고 이 기기 안에만 저장</b>됩니다.
+      </div>
+      <button class="btn-flat btn-primary" style="width:100%;margin-bottom:8px" id="exportBtn">⬇️ 전체 백업 내려받기 (.json)</button>
+      <button class="btn-flat btn-muted" style="width:100%;margin-bottom:12px" id="importBtn">⬆️ 백업 파일 복원 (.json)</button>
+      <button class="btn-flat btn-muted" style="width:100%;margin-bottom:8px" id="seedTaxesBtn">📅 기본 대한민국 세무 일정 추가</button>
+      <button class="btn-flat btn-muted" style="width:100%" id="forceUpdateBtn">↻ 최신 버전 새로고침</button>
+    </div>
+  </div>
+</div>
+
+<!-- THEME MODAL -->
+<div class="overlay" id="themeOverlay">
+  <div class="sheet" style="max-width:420px">
+    <div class="sheet-head"><h2>테마 선택</h2><button class="icon-btn" id="themeCloseBtn">닫기</button></div>
+    <div class="sheet-body" id="themeGrid">
+      <button class="theme-opt" data-theme="emerald"><div class="t-sw" style="background:linear-gradient(135deg,#123E34,#D99A2E)"></div><div><b>🌲 에메랄드 장부</b><div style="font-size:12px;color:var(--quiet)">차분하고 또렷한 자산관리 기본</div></div></button>
+      <button class="theme-opt" data-theme="stage"><div class="t-sw" style="background:linear-gradient(135deg,#0D0F13,#E6AB44)"></div><div><b>🌙 스테이지 다크</b><div style="font-size:12px;color:var(--quiet)">밤에 눈 편한 차콜·골드</div></div></button>
+      <button class="theme-opt" data-theme="studio"><div class="t-sw" style="background:linear-gradient(135deg,#F4F5F9,#4F46E5)"></div><div><b>✨ 모던 스튜디오</b><div style="font-size:12px;color:var(--quiet)">깔끔한 화이트·인디고</div></div></button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="overlay" id="confirmOverlay">
+  <div class="sheet" style="max-width:360px">
+    <div class="sheet-head"><h2 id="cfTitle">삭제 확인</h2></div>
+    <div class="sheet-body" id="cfMsg" style="font-size:14.5px;line-height:1.5"></div>
+    <div class="sheet-foot">
+      <button class="btn-flat btn-muted" id="cfCancelBtn">취소</button>
+      <button class="btn-flat btn-danger" style="flex:1" id="cfOkBtn">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- FULLSCREEN DOC VIEWER -->
+<div class="doc-viewer" id="docViewer">
+  <div class="dv-head">
+    <strong id="dvTitle">첨부서류</strong>
+    <button class="icon-btn" style="background:rgba(255,255,255,.15);color:#fff;border:none" id="dvCloseBtn">닫기</button>
+  </div>
+  <div class="dv-body" id="dvBody"></div>
+  <div class="dv-foot">
+    <button class="btn-flat btn-danger" id="dvDelBtn">삭제</button>
+    <button class="btn-flat btn-muted" style="background:rgba(255,255,255,.15);color:#fff" id="dvReplaceBtn">교체</button>
+    <button class="btn-flat btn-primary" id="dvDownloadBtn">저장/공유</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const DB_NAME = 'JangsuDeskDB', DB_VER = 1;
+  const STORES = { assets: 'assets', rentals: 'rentals', taxes: 'taxes', payments: 'payments' };
+  let db = null, storageMode = 'idb';
+  let state = { assets: [], rentals: [], taxes: [], payments: [] };
+  let activeTab = 'rentals';
+  let assetFilter = '전체';
+  let taxMonthFilter = 0; // 0 = all
+  let curMonth = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })();
+  let viewingRentalId = null, editingRentalId = null, editingAssetId = null, editingTaxId = null;
+  let pendingDoc = null; // { rentalId, slot: 'contract'|'idcard'|'bank' } or { assetId, slot: 'assetDoc' }
+  let viewingDoc = null;
+  let confirmCb = null;
+
+  const fmtWon = (n) => Number(n || 0).toLocaleString('ko-KR') + '원';
+  const showToast = (msg) => {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  };
+  const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+  // Hangul -> ABC -> Numbers sorting
+  function titleGroup(s) {
+    const ch = (s || '').trim().charAt(0);
+    if (!ch) return 3;
+    if (/^[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(ch)) return 0;
+    if (/^[A-Za-z]/.test(ch)) return 1;
+    return 2;
+  }
+  function compareName(a, b) {
+    const ta = (a || '').trim(), tb = (b || '').trim();
+    const ga = titleGroup(ta), gb = titleGroup(tb);
+    if (ga !== gb) return ga - gb;
+    return ta.localeCompare(tb, ga === 0 ? 'ko' : 'en', { numeric: true, sensitivity: 'base' });
+  }
+
+  function daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const now = new Date(); now.setHours(0,0,0,0);
+    const [y,m,d] = dateStr.split('-').map(Number);
+    const target = new Date(y, m - 1, d);
+    return Math.round((target - now) / 86400000);
+  }
+  function ddayText(d) {
+    if (d === null) return '-';
+    if (d === 0) return 'D-Day';
+    return d > 0 ? `D-${d}` : `D+${Math.abs(d)}`;
+  }
+
+  // ===== Storage (IndexedDB with localStorage fallback) =====
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      try {
+        const req = indexedDB.open(DB_NAME, DB_VER);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          Object.values(STORES).forEach(st => { if (!d.objectStoreNames.contains(st)) d.createObjectStore(st, { keyPath: 'id' }); });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      } catch (e) { reject(e); }
+    });
+  }
+  async function loadAll() {
+    for (const k of Object.values(STORES)) {
+      if (storageMode === 'idb' && db) {
+        state[k] = await new Promise((res, rej) => {
+          const r = db.transaction(k, 'readonly').objectStore(k).getAll();
+          r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error);
+        });
+      } else {
+        try { state[k] = JSON.parse(localStorage.getItem('jd_' + k) || '[]'); } catch { state[k] = []; }
+      }
+    }
+  }
+  async function putItem(store, obj) {
+    if (storageMode === 'idb' && db) {
+      await new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(obj);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+      });
+    } else {
+      const idx = state[store].findIndex(x => x.id === obj.id);
+      if (idx >= 0) state[store][idx] = obj; else state[store].push(obj);
+      localStorage.setItem('jd_' + store, JSON.stringify(state[store]));
+    }
+    await loadAll();
+  }
+  async function delItem(store, id) {
+    if (storageMode === 'idb' && db) {
+      await new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(id);
+        tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+      });
+    } else {
+      state[store] = state[store].filter(x => x.id !== id);
+      localStorage.setItem('jd_' + store, JSON.stringify(state[store]));
+    }
+    await loadAll();
+  }
+
+  function askConfirm(title, msg, cb) {
+    $('cfTitle').textContent = title; $('cfMsg').textContent = msg; confirmCb = cb;
+    $('confirmOverlay').classList.add('open');
+  }
+  $('cfCancelBtn').onclick = () => { $('confirmOverlay').classList.remove('open'); confirmCb = null; };
+  $('cfOkBtn').onclick = async () => {
+    $('confirmOverlay').classList.remove('open');
+    if (confirmCb) { const fn = confirmCb; confirmCb = null; await fn(); }
+  };
+
+  // Payment helper
+  const payKey = (rentalId, ym) => `${rentalId}__${ym}`;
+  const isPaid = (rentalId, ym) => state.payments.some(p => p.id === payKey(rentalId, ym) && p.paid);
+  async function togglePaid(rentalId, ym) {
+    const id = payKey(rentalId, ym);
+    const paid = !isPaid(rentalId, ym);
+    const r = state.rentals.find(x => x.id === rentalId);
+    await putItem(STORES.payments, { id, rentalId, ym, paid, amount: Number(r?.rent || 0), updatedAt: Date.now() });
+    showToast(paid ? `${ym} 입금완료!` : `${ym} 미입금으로 변경`);
+    render();
+    if (viewingRentalId === rentalId) openRentalCard(rentalId);
+  }
+
+  // ===== Render Tabs =====
+  function renderTabs() {
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === activeTab));
+    $('secAssets').style.display = activeTab === 'assets' ? '' : 'none';
+    $('secRentals').style.display = activeTab === 'rentals' ? '' : 'none';
+    $('secTaxes').style.display = activeTab === 'taxes' ? '' : 'none';
+    $('fabBtn').textContent = activeTab === 'assets' ? '＋ 새 자산 등록' : activeTab === 'taxes' ? '＋ 세금 일정 추가' : '＋ 새 임대물건 등록';
+  }
+
+  function getUrgentTax() {
+    const open = state.taxes.filter(t => !t.done && t.date).map(t => ({ ...t, d: daysUntil(t.date) })).sort((a,b) => a.d - b.d);
+    return open[0] || null;
+  }
+
+  function yearRentIncome(yr) {
+    return state.payments.filter(p => p.paid && (p.ym || '').startsWith(String(yr))).reduce((s, p) => s + Number(p.amount || 0), 0);
+  }
+  function yearTaxTotal(yr) {
+    return state.taxes.filter(t => (t.date || '').startsWith(String(yr))).reduce((s, t) => s + Number(t.amount || 0), 0);
+  }
+
+  function renderAssets() {
+    const reCount = state.assets.filter(a => a.type === '부동산').length;
+    const carCount = state.assets.filter(a => a.type === '자동차').length;
+    const urgent = getUrgentTax();
+    $('assetHero').innerHTML = `
+      <div>
+        <div class="hero-kicker">내 보유 자산 요약</div>
+        <div class="hero-main">부동산 ${reCount}곳 · 자동차 ${carCount}대</div>
+        <div class="hero-sub">${urgent ? `다음 세금: ${esc(urgent.title)} (${esc(urgent.date)})` : '등록된 세금 일정이 없습니다'}</div>
+      </div>
+      <div class="hero-badge ${urgent ? '' : 'ok'}">${urgent ? ddayText(urgent.d) : '양호'}</div>`;
+
+    const chips = ['전체', '부동산', '자동차'];
+    $('assetChips').innerHTML = chips.map(c => `<button class="chip ${assetFilter===c?'on':''}" data-af="${c}">${c}</button>`).join('');
+    $('assetChips').querySelectorAll('button').forEach(b => b.onclick = () => { assetFilter = b.dataset.af; renderAssets(); });
+
+    const list = state.assets.filter(a => assetFilter === '전체' || a.type === assetFilter).sort((a,b) => compareName(a.name, b.name));
+    $('assetCount').textContent = `${list.length}건`;
+    if (!list.length) {
+      $('assetList').innerHTML = `<div class="empty"><div class="big">🏠</div><strong>아직 등록된 자산이 없어요</strong><p>보유한 부동산(단독/공동명의)과 자동차를<br>넣어 두고 관련 세금·보험을 한눈에 관리하세요.</p><button class="btn-soft" id="emptyAddAsset">＋ 첫 자산 등록하기</button></div>`;
+      $('emptyAddAsset').onclick = () => openAssetEdit(null);
+      return;
+    }
+    const wrap = document.createElement('div'); wrap.className = 'stack';
+    list.forEach(a => {
+      const btn = document.createElement('button'); btn.className = 'item-card';
+      const icon = a.type === '자동차' ? '🚗' : '🏠';
+      const d = a.dueDate ? daysUntil(a.dueDate) : null;
+      const dBadge = d !== null ? `<span class="badge ${d<=14?'danger':d<=45?'warn':'neutral'}">${a.type==='자동차'?'검사·보험':'일정'} ${ddayText(d)}</span>` : `<span class="badge key">${esc(a.owner || '단독명의')}</span>`;
+      btn.innerHTML = `
+        <div class="item-left">
+          <div class="item-title-row"><span class="badge neutral">${icon} ${esc(a.type)}</span><span class="item-title">${esc(a.name)}</span></div>
+          <div class="item-sub">${esc(a.sub || a.owner || '')}${a.taxes ? ' · ' + esc(a.taxes) : ''}</div>
+        </div>
+        <div class="item-right">${dBadge}<span class="tiny-note">${esc(a.memo || a.owner || '')}</span></div>`;
+      btn.onclick = () => openAssetEdit(a.id);
+      wrap.appendChild(btn);
+    });
+    $('assetList').innerHTML = ''; $('assetList').appendChild(wrap);
+  }
+
+  function renderRentals() {
+    const [yy, mm] = curMonth.split('-').map(Number);
+    $('monthLabel').textContent = `${yy}년 ${mm}월`;
+    const totalExpected = state.rentals.reduce((s, r) => s + Number(r.rent || 0), 0);
+    const paidSum = state.rentals.filter(r => isPaid(r.id, curMonth)).reduce((s, r) => s + Number(r.rent || 0), 0);
+    const unpaidSum = Math.max(0, totalExpected - paidSum);
+    const urgent = getUrgentTax();
+
+    $('rentalHero').innerHTML = `
+      <div>
+        <div class="hero-kicker">임대 물건 · 월세 요약</div>
+        <div class="hero-main">총 ${state.rentals.length}곳 · 월 ${fmtWon(totalExpected)}</div>
+        <div class="hero-sub">${urgent ? `다음 세금: ${esc(urgent.title)} (${urgent.date})` : `${yy}년 누적 수금 ${fmtWon(yearRentIncome(yy))}`}</div>
+      </div>
+      <div class="hero-badge ${urgent ? '' : 'ok'}">${urgent ? ddayText(urgent.d) : `${yy}년`}</div>`;
+
+    $('rentSum').innerHTML = `
+      <div class="sum-box"><div class="k">${mm}월 입금 완료</div><div class="v ok">${fmtWon(paidSum)}</div></div>
+      <div class="sum-box"><div class="k">${mm}월 미입금</div><div class="v ${unpaidSum>0?'danger':''}">${fmtWon(unpaidSum)}</div></div>`;
+
+    const q = $('rentalSearch').value.trim().toLowerCase();
+    const list = state.rentals.filter(r => {
+      if (!q) return true;
+      return `${r.name||''} ${r.addr||''} ${r.tenant||''}`.toLowerCase().includes(q);
+    }).sort((a,b) => compareName(a.name, b.name));
+
+    if (!list.length) {
+      $('rentalList').innerHTML = `<div class="empty"><div class="big">📋</div><strong>${state.rentals.length?'검색 결과가 없어요':'아직 등록된 임대물건이 없어요'}</strong><p>물건을 하나씩 입력하면 이곳에 <b>① 이름 · ② 동 · ③ 세입자</b>가<br>전체 목록으로 뜨고, 눌러서 입주카드·서류 3종을 볼 수 있어요.</p><button class="btn-soft" id="emptyAddRent">＋ 첫 임대물건 등록</button></div>`;
+      $('emptyAddRent').onclick = () => openRentalEdit(null);
+      return;
+    }
+
+    const wrap = document.createElement('div'); wrap.className = 'stack';
+    list.forEach(r => {
+      const paid = isPaid(r.id, curMonth);
+      const docs = r.docs || {};
+      const docCount = ['contract','idcard','bank'].filter(k => docs[k]).length;
+      const btn = document.createElement('button'); btn.className = 'item-card';
+      btn.innerHTML = `
+        <div class="item-left">
+          <div class="item-title-row"><span class="badge neutral">${esc(r.kind || '상가')}</span><span class="item-title">${esc(r.name)}</span></div>
+          <div class="item-sub">${esc(r.addr || '주소 미입력')} · 세입자 ${esc(r.tenant || '미입력')}</div>
+        </div>
+        <div class="item-right">
+          <span class="badge ${paid?'ok':'danger'}">${paid?'입금완료':'미입금'}</span>
+          <span class="tiny-note">서류 ${docCount}/3</span>
+        </div>`;
+      btn.onclick = () => openRentalCard(r.id);
+      wrap.appendChild(btn);
+    });
+    $('rentalList').innerHTML = ''; $('rentalList').appendChild(wrap);
+  }
+
+  function renderTaxes() {
+    const yr = new Date().getFullYear();
+    const urgent = getUrgentTax();
+    const inc = yearRentIncome(yr);
+    const tx = yearTaxTotal(yr);
+
+    $('taxHero').innerHTML = `
+      <div>
+        <div class="hero-kicker">${urgent ? '가장 급한 세금 · 신고' : '세금 관리 현황'}</div>
+        <div class="hero-main">${urgent ? esc(urgent.title) : '모든 일정 완료!'}</div>
+        <div class="hero-sub">${urgent ? `${urgent.date}${urgent.amount ? ' · ' + fmtWon(urgent.amount) : ''}` : '새 세금 일정을 추가하거나 백업에서 기본 일정을 넣으세요'}</div>
+      </div>
+      <div class="hero-badge ${urgent ? '' : 'ok'}">${urgent ? ddayText(urgent.d) : '완료'}</div>`;
+
+    $('taxYearSum').innerHTML = `
+      <div class="sum-box"><div class="k">${yr}년 수금 임대료</div><div class="v ok">${fmtWon(inc)}</div></div>
+      <div class="sum-box"><div class="k">${yr}년 등록 세금 합계</div><div class="v danger">${fmtWon(tx)}</div></div>`;
+
+    // 12-month calendar
+    let calHtml = '';
+    for (let m = 1; m <= 12; m++) {
+      const mTaxes = state.taxes.filter(t => t.date && Number(t.date.split('-')[1]) === m);
+      const hasOpen = mTaxes.some(t => !t.done);
+      const isUrg = mTaxes.some(t => !t.done && daysUntil(t.date) <= 14);
+      const tag = mTaxes.length ? mTaxes.map(t => t.kind || t.title).slice(0,2).join('·') : '-';
+      calHtml += `<button class="cal-cell ${isUrg?'due':(hasOpen?'has':'')} ${taxMonthFilter===m?'sel':''}" data-m="${m}">
+        <div class="cm">${m}월</div><div class="ct">${esc(tag)}</div></button>`;
+    }
+    $('taxCalGrid').innerHTML = calHtml;
+    $('taxCalGrid').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const m = Number(b.dataset.m); taxMonthFilter = taxMonthFilter === m ? 0 : m; renderTaxes();
+    });
+    $('taxCalClear').textContent = taxMonthFilter ? `${taxMonthFilter}월 해제` : '전체';
+
+    const list = state.taxes.filter(t => !taxMonthFilter || (t.date && Number(t.date.split('-')[1]) === taxMonthFilter))
+      .sort((a,b) => (a.done?1:0)-(b.done?1:0) || (a.date||'').localeCompare(b.date||''));
+    $('taxCount').textContent = `${list.length}건`;
+
+    if (!list.length) {
+      $('taxList').innerHTML = `<div class="empty"><div class="big">📅</div><strong>등록된 세금 일정이 없어요</strong><p>부가세 · 종소세 · 재산세 · 종부세 · 자동차세<br>기본 1년치 일정을 버튼 한 번으로 채울 수 있어요.</p><button class="btn-soft" id="emptySeedTax">📅 기본 대한민국 세무 일정 채우기</button></div>`;
+      $('emptySeedTax').onclick = seedDefaultTaxes;
+      return;
+    }
+
+    const wrap = document.createElement('div'); wrap.className = 'stack';
+    list.forEach(t => {
+      const d = daysUntil(t.date);
+      const row = document.createElement('div'); row.className = 'tax-row';
+      const badgeCls = t.done ? 'ok' : (d !== null && d <= 7 ? 'danger' : d !== null && d <= 30 ? 'warn' : 'neutral');
+      row.innerHTML = `
+        <button class="chk ${t.done?'on':''}" aria-label="완료">${t.done?'✓':''}</button>
+        <button class="tax-body ${t.done?'done':''}">
+          <div class="item-title" style="font-size:15.5px">${esc(t.title)}</div>
+          <div class="item-sub">${esc(t.date || '')}${t.amount ? ' · ' + fmtWon(t.amount) : ''}${t.memo ? ' · ' + esc(t.memo) : ''}</div>
+        </button>
+        <span class="badge ${badgeCls}">${t.done ? '완료' : ddayText(d)}</span>`;
+      row.querySelector('.chk').onclick = async (e) => {
+        e.stopPropagation();
+        await putItem(STORES.taxes, { ...t, done: !t.done });
+        showToast(!t.done ? `${t.title} 완료!` : '미납으로 되돌림');
+        renderTaxes();
+      };
+      row.querySelector('.tax-body').onclick = () => openTaxEdit(t.id);
+      wrap.appendChild(row);
+    });
+    $('taxList').innerHTML = ''; $('taxList').appendChild(wrap);
+  }
+
+  function render() { renderTabs(); renderAssets(); renderRentals(); renderTaxes(); }
+
+  // ===== Rental Detail Card (입주카드 ①~⑦ + ⑧) =====
+  function openRentalCard(id) {
+    const r = state.rentals.find(x => x.id === id); if (!r) return;
+    viewingRentalId = id;
+    const paid = isPaid(id, curMonth);
+    const docs = r.docs || {};
+    const phoneDigits = (r.phone || '').replace(/[^0-9+]/g, '');
+
+    const slotHtml = (slot, label) => {
+      const doc = docs[slot];
+      const ok = Boolean(doc);
+      const thumb = ok
+        ? (doc.type === 'pdf' ? 'PDF' : `<img src="${doc.dataUrl}" alt="${label}">`)
+        : '+';
+      return `<button class="doc-slot ${ok?'ok':''}" data-slot="${slot}">
+        <div class="doc-thumb">${thumb}</div>
+        <div class="doc-name">${label}</div>
+        <div class="doc-st">${ok?'보기':'+ 첨부'}</div>
+      </button>`;
+    };
+
+    $('rcBody').innerHTML = `
+      <div class="card-kv">
+        <div class="kv-row"><div><div class="kv-l">① 이름</div><div class="kv-v">${esc(r.name)}</div></div><span class="badge key">${esc(r.kind||'상가')}</span></div>
+        <div class="kv-row"><div><div class="kv-l">② 주소 (동까지)</div><div class="kv-v">${esc(r.addr || '미입력')}</div></div></div>
+        <div class="kv-row"><div><div class="kv-l">③ 세입자</div><div class="kv-v">${esc(r.tenant || '미입력')}</div></div></div>
+        <div class="kv-row">
+          <div><div class="kv-l">④ 연락처</div><div class="kv-v">${esc(r.phone || '미입력')}</div></div>
+          ${phoneDigits ? `<div class="kv-acts"><a class="mini-btn key" href="tel:${phoneDigits}">전화</a><a class="mini-btn" href="sms:${phoneDigits}">문자</a></div>` : ''}
+        </div>
+        <div class="kv-row"><div><div class="kv-l">⑤ 보증금</div><div class="kv-v">${r.deposit ? fmtWon(r.deposit) : '미입력'}</div></div></div>
+        <div class="kv-row">
+          <div><div class="kv-l">⑥ 임대료 (월)</div><div class="kv-v">${r.rent ? fmtWon(r.rent) : '미입력'}${r.payDay ? ` <span style="font-size:12px;color:var(--quiet)">(매월 ${r.payDay}일)</span>` : ''}</div></div>
+          <span class="badge ${paid?'ok':'danger'}">${curMonth} ${paid?'입금완료':'미입금'}</span>
+        </div>
+        <div class="kv-row">
+          <div><div class="kv-l">⑦ 임대료 받는 계좌</div><div class="kv-v">${esc(r.account || '미입력')}</div></div>
+          ${r.account ? `<button class="mini-btn" id="copyAcctBtn">복사</button>` : ''}
+        </div>
+        ${r.memo ? `<div class="kv-row"><div><div class="kv-l">메모</div><div class="kv-v" style="font-size:14px;font-weight:600;white-space:pre-wrap">${esc(r.memo)}</div></div></div>` : ''}
+      </div>
+      <div class="sec-head" style="margin-top:4px"><span>⑧ 첨부서류 (터치해서 보기 / 사진·PDF 추가)</span></div>
+      <div class="doc-grid">
+        ${slotHtml('contract', '계약서')}
+        ${slotHtml('idcard', '신분증')}
+        ${slotHtml('bank', '계좌사본')}
+      </div>
+      <div class="privacy-note">신분증·계약서·계좌사본은 외부로 전송되지 않고 이 휴대폰 안에만 안전하게 저장됩니다.</div>`;
+
+    if ($('copyAcctBtn')) $('copyAcctBtn').onclick = () => {
+      navigator.clipboard?.writeText(r.account).then(() => showToast('계좌번호 복사 완료!')).catch(() => showToast(r.account));
+    };
+    $('rcBody').querySelectorAll('.doc-slot').forEach(btn => {
+      btn.onclick = () => {
+        const slot = btn.dataset.slot;
+        if (docs[slot]) openDocViewer(id, slot);
+        else { pendingDoc = { rentalId: id, slot }; $('docFileInput').value = ''; $('docFileInput').click(); }
+      };
+    });
+    $('rcPayToggleBtn').textContent = paid ? `${curMonth} 미입금으로 되돌리기` : `${curMonth} 입금 완료 체크`;
+    $('rentalCardOverlay').classList.add('open');
+  }
+
+  $('rcCloseBtn').onclick = () => { $('rentalCardOverlay').classList.remove('open'); viewingRentalId = null; };
+  $('rcEditBtn').onclick = () => { const id = viewingRentalId; $('rentalCardOverlay').classList.remove('open'); openRentalEdit(id); };
+  $('rcDelBtn').onclick = () => {
+    const r = state.rentals.find(x => x.id === viewingRentalId); if (!r) return;
+    askConfirm('임대물건 삭제', `"${r.name}" 입주카드와 첨부서류를 삭제할까요?`, async () => {
+      await delItem(STORES.rentals, r.id);
+      $('rentalCardOverlay').classList.remove('open'); viewingRentalId = null;
+      showToast('삭제되었습니다'); render();
+    });
+  };
+  $('rcPayToggleBtn').onclick = () => viewingRentalId && togglePaid(viewingRentalId, curMonth);
+
+  // ===== Doc Upload & Viewer =====
+  const SLOT_NAMES = { contract: '계약서', idcard: '신분증', bank: '계좌사본' };
+  $('docFileInput').onchange = async (e) => {
+    const f = e.target.files?.[0]; if (!f || !pendingDoc) return;
+    const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+    let dataUrl = '';
+    if (isPdf) {
+      dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(f); });
+    } else {
+      dataUrl = await new Promise(res => {
+        const fr = new FileReader();
+        fr.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 1400;
+            const scale = Math.min(1, max / Math.max(img.width, img.height));
+            const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            res(c.toDataURL('image/jpeg', 0.8));
+          };
+          img.src = fr.result;
+        };
+        fr.readAsDataURL(f);
+      });
+    }
+    const r = state.rentals.find(x => x.id === pendingDoc.rentalId);
+    if (r) {
+      const docs = { ...(r.docs || {}) };
+      docs[pendingDoc.slot] = { name: f.name, type: isPdf ? 'pdf' : 'img', dataUrl, addedAt: Date.now() };
+      await putItem(STORES.rentals, { ...r, docs, updatedAt: Date.now() });
+      showToast(`${SLOT_NAMES[pendingDoc.slot]} 첨부 완료!`);
+      openRentalCard(r.id); render();
+    }
+    pendingDoc = null;
+  };
+
+  function openDocViewer(rentalId, slot) {
+    const r = state.rentals.find(x => x.id === rentalId);
+    const doc = r?.docs?.[slot]; if (!doc) return;
+    viewingDoc = { rentalId, slot, doc };
+    $('dvTitle').textContent = `${r.name} · ${SLOT_NAMES[slot]}`;
+    if (doc.type === 'pdf') {
+      $('dvBody').innerHTML = `<div style="text-align:center;color:#dfe7e4"><div style="font-size:48px;margin-bottom:10px">📄</div><b>${esc(doc.name)}</b><p style="font-size:13px;opacity:.75">아래 [저장/공유] 버튼을 누르면 PDF를 열어 볼 수 있어요.</p></div>`;
+    } else {
+      $('dvBody').innerHTML = `<img src="${doc.dataUrl}" alt="${esc(SLOT_NAMES[slot])}">`;
+    }
+    $('docViewer').classList.add('open');
+  }
+  $('dvCloseBtn').onclick = () => $('docViewer').classList.remove('open');
+  $('dvReplaceBtn').onclick = () => {
+    if (!viewingDoc) return;
+    pendingDoc = { rentalId: viewingDoc.rentalId, slot: viewingDoc.slot };
+    $('docViewer').classList.remove('open');
+    $('docFileInput').value = ''; $('docFileInput').click();
+  };
+  $('dvDelBtn').onclick = () => {
+    if (!viewingDoc) return;
+    const { rentalId, slot } = viewingDoc;
+    askConfirm('첨부서류 삭제', `${SLOT_NAMES[slot]} 파일을 삭제할까요?`, async () => {
+      const r = state.rentals.find(x => x.id === rentalId);
+      if (r && r.docs) { const docs = { ...r.docs }; delete docs[slot]; await putItem(STORES.rentals, { ...r, docs }); }
+      $('docViewer').classList.remove('open');
+      openRentalCard(rentalId); render(); showToast('서류 삭제됨');
+    });
+  };
+  $('dvDownloadBtn').onclick = () => {
+    if (!viewingDoc) return;
+    const a = document.createElement('a'); a.href = viewingDoc.doc.dataUrl; a.download = viewingDoc.doc.name || 'document'; a.click();
+  };
+
+  // ===== Edit Modals =====
+  function openRentalEdit(id) {
+    editingRentalId = id;
+    const r = id ? state.rentals.find(x => x.id === id) : null;
+    $('reHeading').textContent = r ? '임대물건 수정' : '새 임대물건 등록';
+    $('reName').value = r?.name || '';
+    $('reAddr').value = r?.addr || '';
+    $('reTenant').value = r?.tenant || '';
+    $('rePhone').value = r?.phone || '';
+    $('reDeposit').value = r?.deposit || '';
+    $('reRent').value = r?.rent || '';
+    $('reAccount').value = r?.account || '';
+    $('reKind').value = r?.kind || '상가';
+    $('rePayDay').value = r?.payDay || '';
+    $('reMemo').value = r?.memo || '';
+    $('rentalEditOverlay').classList.add('open');
+  }
+  $('reCloseBtn').onclick = $('reCancelBtn').onclick = () => $('rentalEditOverlay').classList.remove('open');
+  $('reSaveBtn').onclick = async () => {
+    const name = $('reName').value.trim(); if (!name) { showToast('① 이름을 입력해 주세요'); $('reName').focus(); return; }
+    const old = editingRentalId ? state.rentals.find(x => x.id === editingRentalId) : null;
+    const rec = {
+      id: editingRentalId || 'rt_' + Date.now(),
+      name, addr: $('reAddr').value.trim(), tenant: $('reTenant').value.trim(), phone: $('rePhone').value.trim(),
+      deposit: Number($('reDeposit').value || 0), rent: Number($('reRent').value || 0),
+      account: $('reAccount').value.trim(), kind: $('reKind').value, payDay: $('rePayDay').value.trim(),
+      memo: $('reMemo').value.trim(), docs: old?.docs || {}, createdAt: old?.createdAt || Date.now(), updatedAt: Date.now()
+    };
+    await putItem(STORES.rentals, rec);
+    $('rentalEditOverlay').classList.remove('open');
+    showToast(old ? '수정 완료!' : '목록에 추가됐어요!');
+    render();
+  };
+
+  function openAssetEdit(id) {
+    editingAssetId = id;
+    const a = id ? state.assets.find(x => x.id === id) : null;
+    $('aeHeading').textContent = a ? '자산 수정' : '새 자산 등록';
+    $('aeDelBtn').style.display = a ? 'inline-flex' : 'none';
+    $('aeType').value = a?.type || '부동산';
+    $('aeOwner').value = a?.owner || '단독명의';
+    $('aeName').value = a?.name || '';
+    $('aeSub').value = a?.sub || '';
+    $('aeTaxes').value = a?.taxes || '';
+    $('aeDueDate').value = a?.dueDate || '';
+    $('aeMemo').value = a?.memo || '';
+    $('aeNotes').value = a?.notes || '';
+    $('assetEditOverlay').classList.add('open');
+  }
+  $('aeCloseBtn').onclick = $('aeCancelBtn').onclick = () => $('assetEditOverlay').classList.remove('open');
+  $('aeDelBtn').onclick = () => {
+    const a = state.assets.find(x => x.id === editingAssetId); if (!a) return;
+    askConfirm('자산 삭제', `"${a.name}" 자산을 삭제할까요?`, async () => {
+      await delItem(STORES.assets, a.id); $('assetEditOverlay').classList.remove('open'); showToast('삭제됨'); render();
+    });
+  };
+  $('aeSaveBtn').onclick = async () => {
+    const name = $('aeName').value.trim(); if (!name) { showToast('자산 이름을 입력해 주세요'); $('aeName').focus(); return; }
+    await putItem(STORES.assets, {
+      id: editingAssetId || 'as_' + Date.now(),
+      type: $('aeType').value, owner: $('aeOwner').value, name,
+      sub: $('aeSub').value.trim(), taxes: $('aeTaxes').value.trim(),
+      dueDate: $('aeDueDate').value, memo: $('aeMemo').value.trim(), notes: $('aeNotes').value.trim(),
+      updatedAt: Date.now()
+    });
+    $('assetEditOverlay').classList.remove('open'); showToast('저장됨'); render();
+  };
+
+  function openTaxEdit(id) {
+    editingTaxId = id;
+    const t = id ? state.taxes.find(x => x.id === id) : null;
+    $('teHeading').textContent = t ? '세금 일정 수정' : '새 세금 일정 등록';
+    $('teDelBtn').style.display = t ? 'inline-flex' : 'none';
+    $('teTitle').value = t?.title || '';
+    $('teDate').value = t?.date || '';
+    $('teRepeat').value = t?.repeat || 'year';
+    $('teKind').value = t?.kind || '부가세';
+    $('teAmount').value = t?.amount || '';
+    $('teMemo').value = t?.memo || '';
+    $('taxEditOverlay').classList.add('open');
+  }
+  $('teCloseBtn').onclick = $('teCancelBtn').onclick = () => $('taxEditOverlay').classList.remove('open');
+  $('teDelBtn').onclick = () => {
+    const t = state.taxes.find(x => x.id === editingTaxId); if (!t) return;
+    askConfirm('일정 삭제', `"${t.title}" 일정을 삭제할까요?`, async () => {
+      await delItem(STORES.taxes, t.id); $('taxEditOverlay').classList.remove('open'); showToast('삭제됨'); render();
+    });
+  };
+  $('teSaveBtn').onclick = async () => {
+    const title = $('teTitle').value.trim(), date = $('teDate').value;
+    if (!title || !date) { showToast('이름과 마감일을 입력해 주세요'); return; }
+    const old = editingTaxId ? state.taxes.find(x => x.id === editingTaxId) : null;
+    await putItem(STORES.taxes, {
+      id: editingTaxId || 'tx_' + Date.now(), title, date, repeat: $('teRepeat').value,
+      kind: $('teKind').value, amount: Number($('teAmount').value || 0),
+      memo: $('teMemo').value.trim(), done: old?.done || false, updatedAt: Date.now()
+    });
+    $('taxEditOverlay').classList.remove('open'); showToast('저장됨'); render();
+  };
+
+  async function seedDefaultTaxes() {
+    const yr = new Date().getFullYear();
+    const ny = yr + 1;
+    const defaults = [
+      { title: '부가가치세 확정신고 (2기)', kind: '부가세', date: `${ny}-01-25`, repeat: 'year', memo: '전년 7~12월분' },
+      { title: '부가가치세 예정고지 (1기)', kind: '부가세', date: `${ny}-04-25`, repeat: 'year', memo: '일반/간이 확인' },
+      { title: '종합소득세 확정신고', kind: '종소세', date: `${ny}-05-31`, repeat: 'year', memo: '전년 임대·사업소득 합산' },
+      { title: '자동차세 1기분', kind: '자동차세', date: `${ny}-06-30`, repeat: 'year', memo: '연납 신청 여부 확인' },
+      { title: '부가가치세 확정신고 (1기)', kind: '부가세', date: `${ny}-07-25`, repeat: 'year', memo: '1~6월분' },
+      { title: '재산세 1기분 (건축물)', kind: '재산세', date: `${ny}-07-31`, repeat: 'year', memo: '주택 1/2 포함' },
+      { title: '재산세 2기분 (토지)', kind: '재산세', date: `${ny}-09-30`, repeat: 'year', memo: '주택 1/2 포함' },
+      { title: '부가가치세 예정고지 (2기)', kind: '부가세', date: `${ny}-10-25`, repeat: 'year', memo: '' },
+      { title: '종합부동산세 납부', kind: '종부세', date: `${ny}-12-15`, repeat: 'year', memo: '해당 시 납부' },
+      { title: '자동차세 2기분', kind: '자동차세', date: `${ny}-12-31`, repeat: 'year', memo: '' },
+    ];
+    for (let i = 0; i < defaults.length; i++) {
+      const d = defaults[i];
+      if (!state.taxes.some(x => x.title === d.title)) {
+        await putItem(STORES.taxes, { id: `tx_seed_${Date.now()}_${i}`, ...d, amount: 0, done: false });
+      }
+    }
+    $('backupOverlay').classList.remove('open');
+    showToast('기본 세무 일정 추가 완료!'); renderTaxes();
+  }
+
+  // ===== Backup & Theme =====
+  $('backupBtn').onclick = () => $('backupOverlay').classList.add('open');
+  $('backupCloseBtn').onclick = () => $('backupOverlay').classList.remove('open');
+  $('seedTaxesBtn').onclick = seedDefaultTaxes;
+  $('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify({ app: 'jangsu-desk', version: '1.0', exportedAt: new Date().toISOString(), ...state })], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `장수자산세금_백업_${new Date().toISOString().slice(0,10)}.json`; a.click();
+    showToast('백업 파일 저장됨!');
+  };
+  $('importBtn').onclick = () => { $('importInput').value = ''; $('importInput').click(); };
+  $('importInput').onchange = async (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      for (const k of Object.values(STORES)) {
+        if (Array.isArray(data[k])) for (const item of data[k]) if (item && item.id) await putItem(k, item);
+      }
+      $('backupOverlay').classList.remove('open'); showToast('복원 완료!'); render();
+    } catch { showToast('올바른 백업 파일이 아니에요'); }
+  };
+
+  function applyTheme(t) {
+    const v = (t === 'stage' || t === 'studio') ? t : 'emerald';
+    document.documentElement.setAttribute('data-theme', v);
+    try { localStorage.setItem('jd_theme', v); } catch {}
+    $('themeGrid').querySelectorAll('.theme-opt').forEach(b => b.classList.toggle('on', b.dataset.theme === v));
+  }
+  $('themeBtn').onclick = () => $('themeOverlay').classList.add('open');
+  $('themeCloseBtn').onclick = () => $('themeOverlay').classList.remove('open');
+  $('themeGrid').querySelectorAll('.theme-opt').forEach(b => b.onclick = () => { applyTheme(b.dataset.theme); $('themeOverlay').classList.remove('open'); });
+
+  // Events
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { activeTab = b.dataset.tab; render(); });
+  $('fabBtn').onclick = () => {
+    if (activeTab === 'assets') openAssetEdit(null);
+    else if (activeTab === 'taxes') openTaxEdit(null);
+    else openRentalEdit(null);
+  };
+  $('rentalSearch').oninput = renderRentals;
+  $('taxCalClear').onclick = () => { taxMonthFilter = 0; renderTaxes(); };
+  function shiftMonth(delta) {
+    const [y, m] = curMonth.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    curMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    renderRentals();
+  }
+  $('prevMonthBtn').onclick = () => shiftMonth(-1);
+  $('nextMonthBtn').onclick = () => shiftMonth(1);
+
+  async function forceRefresh() {
+    showToast('새로고침 중...');
+    try {
+      if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
+      if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    } catch {}
+    location.href = location.pathname + '?v=' + Date.now();
+  }
+  $('refreshBtn').onclick = $('forceUpdateBtn').onclick = forceRefresh;
+
+  ['rentalCardOverlay','rentalEditOverlay','assetEditOverlay','taxEditOverlay','backupOverlay','themeOverlay','confirmOverlay'].forEach(id => {
+    $(id).addEventListener('click', (e) => { if (e.target.id === id) $(id).classList.remove('open'); });
+  });
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      try { if (!sessionStorage.getItem('jd_reloaded_v1')) { sessionStorage.setItem('jd_reloaded_v1', '1'); location.reload(); } } catch {}
+    });
+  }
+
+  (async () => {
+    try { applyTheme(localStorage.getItem('jd_theme') || 'emerald'); } catch { applyTheme('emerald'); }
+    try { db = await openDB(); storageMode = 'idb'; } catch { storageMode = 'ls'; }
+    await loadAll();
+    render();
+  })();
+})();
+</script>
+</body>
+</html>
