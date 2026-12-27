@@ -387,14 +387,6 @@
     background: rgba(12,15,14,.9); border-top: 1px solid rgba(255,255,255,.12);
   }
 
-  /* Theme picker */
-  .theme-opt {
-    display: flex; align-items: center; gap: 12px; padding: 13px; border-radius: 15px;
-    background: var(--fill); border: 2px solid transparent; width: 100%; text-align: left; margin-bottom: 8px;
-  }
-  .theme-opt.on { border-color: var(--key); background: var(--key-soft); }
-  .t-sw { width: 42px; height: 42px; border-radius: 11px; flex: 0 0 auto; }
-
   .toast {
     position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: rgba(15, 23, 20, .92); color: #FFFFFF; padding: 10px 18px; border-radius: 999px;
@@ -403,7 +395,6 @@
   }
   .toast.show { opacity: 1; }
   .hidden-input { display: none; }
-  #themeOverlay { z-index: 82; }
   #docSlotOverlay { z-index: 84; }
   #confirmOverlay { z-index: 95; }
   #pwdOverlay { z-index: 105; }
@@ -440,7 +431,6 @@
       <span class="ver-pill">v1.0</span>
     </div>
     <div class="head-btns">
-      <button class="icon-btn" id="themeBtn" title="테마">🎨</button>
       <button class="icon-btn" id="refreshBtn" title="새로고침">↻</button>
       <button class="icon-btn" id="backupBtn">백업</button>
     </div>
@@ -655,18 +645,6 @@
       <div class="sec-head"><span>⚙️ 관리</span></div>
       <button class="btn-flat btn-muted" style="width:100%;margin-bottom:8px" id="seedTaxesBtn">📅 기본 대한민국 세무 일정 추가</button>
       <button class="btn-flat btn-muted" style="width:100%" id="forceUpdateBtn">↻ 최신 버전 새로고침</button>
-    </div>
-  </div>
-</div>
-
-<!-- THEME MODAL -->
-<div class="overlay" id="themeOverlay">
-  <div class="sheet" style="max-width:420px">
-    <div class="sheet-head"><h2>테마 선택</h2><button class="icon-btn" id="themeCloseBtn">닫기</button></div>
-    <div class="sheet-body" id="themeGrid">
-      <button class="theme-opt" data-theme="emerald"><div class="t-sw" style="background:linear-gradient(135deg,#123E34,#D99A2E)"></div><div><b>🌲 에메랄드 장부</b><div style="font-size:12px;color:var(--quiet)">차분하고 또렷한 자산관리 기본</div></div></button>
-      <button class="theme-opt" data-theme="stage"><div class="t-sw" style="background:linear-gradient(135deg,#0D0F13,#E6AB44)"></div><div><b>🌙 스테이지 다크</b><div style="font-size:12px;color:var(--quiet)">밤에 눈 편한 차콜·골드</div></div></button>
-      <button class="theme-opt" data-theme="studio"><div class="t-sw" style="background:linear-gradient(135deg,#F4F5F9,#4F46E5)"></div><div><b>✨ 모던 스튜디오</b><div style="font-size:12px;color:var(--quiet)">깔끔한 화이트·인디고</div></div></button>
     </div>
   </div>
 </div>
@@ -1493,15 +1471,7 @@
     } catch { showToast('올바른 백업 파일이 아니에요'); }
   };
 
-  function applyTheme(t) {
-    const v = (t === 'stage' || t === 'studio') ? t : 'emerald';
-    document.documentElement.setAttribute('data-theme', v);
-    try { localStorage.setItem('jd_theme', v); } catch {}
-    $('themeGrid').querySelectorAll('.theme-opt').forEach(b => b.classList.toggle('on', b.dataset.theme === v));
-  }
-  $('themeBtn').onclick = () => $('themeOverlay').classList.add('open');
-  $('themeCloseBtn').onclick = () => $('themeOverlay').classList.remove('open');
-  $('themeGrid').querySelectorAll('.theme-opt').forEach(b => b.onclick = () => { applyTheme(b.dataset.theme); $('themeOverlay').classList.remove('open'); });
+  // Fixed emerald theme (supports automatic OS light/dark mode)
 
   // Events
   document.querySelectorAll('.tab').forEach(b => b.onclick = () => { activeTab = b.dataset.tab; render(); });
@@ -1531,7 +1501,7 @@
   }
   $('refreshBtn').onclick = $('forceUpdateBtn').onclick = forceRefresh;
 
-  ['rentalCardOverlay','rentalEditOverlay','assetEditOverlay','taxEditOverlay','backupOverlay','themeOverlay','confirmOverlay'].forEach(id => {
+  ['rentalCardOverlay','rentalEditOverlay','assetEditOverlay','taxEditOverlay','backupOverlay','confirmOverlay'].forEach(id => {
     $(id).addEventListener('click', (e) => { if (e.target.id === id) $(id).classList.remove('open'); });
   });
 
@@ -1540,12 +1510,11 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_sec1')) { sessionStorage.setItem('jd_reloaded_sec1', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec2')) { sessionStorage.setItem('jd_reloaded_sec2', '1'); location.reload(); } } catch {}
     });
   }
 
   (async () => {
-    try { applyTheme(localStorage.getItem('jd_theme') || 'emerald'); } catch { applyTheme('emerald'); }
     try { db = await openDB(); storageMode = 'idb'; } catch { storageMode = 'ls'; }
     await loadAll();
     refreshPinUI();
