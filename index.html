@@ -406,6 +406,30 @@
   #themeOverlay { z-index: 82; }
   #docSlotOverlay { z-index: 84; }
   #confirmOverlay { z-index: 95; }
+  #pwdOverlay { z-index: 105; }
+  /* PIN Lock Screen */
+  .pin-lock {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: var(--hero-bg); color: #FFFFFF;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: calc(20px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));
+  }
+  .pin-lock.open { display: flex; }
+  .pin-title { font-size: 22px; font-weight: 800; margin-bottom: 6px; letter-spacing: -.02em; }
+  .pin-sub { font-size: 13.5px; opacity: .82; margin-bottom: 24px; text-align: center; min-height: 20px; }
+  .pin-dots { display: flex; gap: 14px; margin-bottom: 30px; min-height: 18px; }
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); }
+  .pin-dot.fill { background: #FFFFFF; border-color: #FFFFFF; }
+  .pin-pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 14px; }
+  .pin-key {
+    width: 76px; height: 76px; border-radius: 50%;
+    background: rgba(255,255,255,.14); color: #FFFFFF;
+    font-size: 27px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .pin-key.ghost { background: transparent; font-size: 14px; font-weight: 700; }
+  .pin-key.ok { background: var(--accent); color: #1A1408; font-size: 16px; font-weight: 800; }
+  .pin-lock.shake .pin-dots { animation: pshake .3s ease; }
+  @keyframes pshake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-10px)} 75%{transform:translateX(10px)} }
 </style>
 </head>
 <body>
@@ -618,8 +642,17 @@
       <div class="privacy-note" style="margin-bottom:14px">
         모든 자산·임대·세입자 연락처·계좌·신분증·계약서·세금 데이터는 <b>외부 서버에 전혀 올라가지 않고 이 기기 안에만 저장</b>됩니다.
       </div>
-      <button class="btn-flat btn-primary" style="width:100%;margin-bottom:8px" id="exportBtn">⬇️ 전체 백업 내려받기 (.json)</button>
-      <button class="btn-flat btn-muted" style="width:100%;margin-bottom:12px" id="importBtn">⬆️ 백업 파일 복원 (.json)</button>
+      <div class="sec-head" style="margin-top:0"><span>🔒 보안 잠금 (PIN)</span><span id="pinStatusLabel" style="color:var(--key)">꺼짐</span></div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn-flat btn-muted" id="pinSetupBtn">PIN 설정</button>
+        <button class="btn-flat btn-muted" id="pinLockNowBtn" style="display:none">지금 잠그기</button>
+        <button class="btn-flat btn-danger" id="pinDisableBtn" style="display:none">끄기</button>
+      </div>
+      <div class="sec-head"><span>💾 백업 · 복원</span></div>
+      <button class="btn-flat btn-primary" style="width:100%;margin-bottom:8px" id="exportEncBtn">🔒 암호화 백업 내려받기 (.json)</button>
+      <button class="btn-flat btn-muted" style="width:100%;margin-bottom:8px" id="exportBtn">⬇️ 일반 백업 내려받기 (.json)</button>
+      <button class="btn-flat btn-muted" style="width:100%;margin-bottom:12px" id="importBtn">⬆️ 백업 파일 복원 (일반·암호 자동)</button>
+      <div class="sec-head"><span>⚙️ 관리</span></div>
       <button class="btn-flat btn-muted" style="width:100%;margin-bottom:8px" id="seedTaxesBtn">📅 기본 대한민국 세무 일정 추가</button>
       <button class="btn-flat btn-muted" style="width:100%" id="forceUpdateBtn">↻ 최신 버전 새로고침</button>
     </div>
@@ -662,6 +695,35 @@
     <button class="btn-flat btn-muted" style="background:rgba(255,255,255,.15);color:#fff" id="dvReplaceBtn">교체</button>
     <button class="btn-flat btn-primary" id="dvDownloadBtn">저장/공유</button>
   </div>
+</div>
+
+<!-- PASSWORD MODAL (Encrypted Backup) -->
+<div class="overlay" id="pwdOverlay">
+  <div class="sheet" style="max-width:380px">
+    <div class="sheet-head"><h2 id="pwdTitle">백업 비밀번호</h2><button class="icon-btn" id="pwdCancelBtn">취소</button></div>
+    <div class="sheet-body">
+      <p id="pwdDesc" style="font-size:13px;color:var(--quiet);margin:0 0 12px;line-height:1.45"></p>
+      <div class="field"><label>비밀번호</label><input id="pwdInput" type="password" autocomplete="new-password" placeholder="4자 이상 입력"></div>
+      <div class="field" id="pwdConfirmWrap" style="display:none"><label>비밀번호 확인</label><input id="pwdConfirmInput" type="password" autocomplete="new-password" placeholder="한 번 더 입력"></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-flat btn-primary" id="pwdOkBtn">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN LOCK OVERLAY -->
+<div class="pin-lock" id="pinOverlay" role="dialog" aria-modal="true">
+  <div class="pin-title" id="pinTitle">장수 자산·세금</div>
+  <div class="pin-sub" id="pinSub">PIN 번호를 입력해 주세요</div>
+  <div class="pin-dots" id="pinDots"></div>
+  <div class="pin-pad" id="pinPad">
+    <button class="pin-key" data-k="1">1</button><button class="pin-key" data-k="2">2</button><button class="pin-key" data-k="3">3</button>
+    <button class="pin-key" data-k="4">4</button><button class="pin-key" data-k="5">5</button><button class="pin-key" data-k="6">6</button>
+    <button class="pin-key" data-k="7">7</button><button class="pin-key" data-k="8">8</button><button class="pin-key" data-k="9">9</button>
+    <button class="pin-key ghost" id="pinCancelBtn">취소</button><button class="pin-key" data-k="0">0</button><button class="pin-key ghost" id="pinDelBtn">지움</button>
+  </div>
+  <button class="pin-key ok" id="pinSubmitBtn" style="width:170px;height:46px;border-radius:999px;margin-top:20px;display:none">확인</button>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1249,10 +1311,161 @@
     showToast('기본 세무 일정 추가 완료!'); renderTaxes();
   }
 
+  // ===== Security: PIN Lock (SHA-256 salted) & AES-256-GCM Encrypted Backup =====
+  const LS_PIN_HASH = 'jd_pin_hash', LS_PIN_SALT = 'jd_pin_salt', LS_PIN_FAIL = 'jd_pin_fail', LS_PIN_WAIT = 'jd_pin_wait';
+  let pinMode = 'unlock', pinBuf = '', pinTemp = '', pinHiddenAt = 0, pwdCb = null;
+
+  const bufToB64 = (buf) => {
+    const bytes = new Uint8Array(buf); let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  const b64ToBuf = (b64) => {
+    const bin = atob(b64); const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  };
+  async function hashPin(pin, saltB64) {
+    const enc = new TextEncoder().encode(saltB64 + ':' + pin);
+    const digest = await crypto.subtle.digest('SHA-256', enc);
+    return bufToB64(digest);
+  }
+  const hasPin = () => { try { return Boolean(localStorage.getItem(LS_PIN_HASH)); } catch { return false; } };
+  function refreshPinUI() {
+    const on = hasPin();
+    $('pinStatusLabel').textContent = on ? '켜짐 (자동 재잠금)' : '꺼짐';
+    $('pinSetupBtn').textContent = on ? 'PIN 변경' : 'PIN 설정';
+    $('pinLockNowBtn').style.display = on ? 'inline-flex' : 'none';
+    $('pinDisableBtn').style.display = on ? 'inline-flex' : 'none';
+  }
+  function renderPinDots() {
+    const len = Math.max(4, pinBuf.length);
+    let html = '';
+    for (let i = 0; i < Math.min(6, len); i++) html += `<span class="pin-dot ${i < pinBuf.length ? 'fill' : ''}"></span>`;
+    $('pinDots').innerHTML = html;
+    $('pinSubmitBtn').style.display = pinBuf.length >= 4 ? 'inline-flex' : 'none';
+  }
+  function openPinOverlay(mode) {
+    pinMode = mode; pinBuf = ''; pinTemp = '';
+    $('pinOverlay').classList.add('open');
+    $('pinCancelBtn').style.visibility = mode === 'unlock' ? 'hidden' : 'visible';
+    if (mode === 'unlock') { $('pinTitle').textContent = '🔒 장수 자산·세금'; $('pinSub').textContent = 'PIN 번호(4~6자리)를 입력해 주세요'; }
+    else if (mode === 'setup1') { $('pinTitle').textContent = '새 PIN 설정'; $('pinSub').textContent = '사용할 4~6자리 숫자를 입력하세요'; }
+    else if (mode === 'disable') { $('pinTitle').textContent = 'PIN 잠금 해제'; $('pinSub').textContent = '현재 PIN을 입력하면 잠금이 꺼집니다'; }
+    renderPinDots();
+  }
+  function shakePin(msg) {
+    $('pinSub').textContent = msg;
+    const ov = $('pinOverlay'); ov.classList.remove('shake'); void ov.offsetWidth; ov.classList.add('shake');
+    pinBuf = ''; renderPinDots();
+  }
+  async function submitPin() {
+    if (pinBuf.length < 4) return;
+    if (pinMode === 'setup1') {
+      pinTemp = pinBuf; pinBuf = ''; pinMode = 'setup2';
+      $('pinSub').textContent = '확인을 위해 한 번 더 입력해 주세요';
+      renderPinDots(); return;
+    }
+    if (pinMode === 'setup2') {
+      if (pinBuf !== pinTemp) { pinMode = 'setup1'; pinTemp = ''; shakePin('서로 달라요. 처음부터 다시 입력하세요'); return; }
+      const salt = bufToB64(crypto.getRandomValues(new Uint8Array(16)));
+      const h = await hashPin(pinBuf, salt);
+      localStorage.setItem(LS_PIN_SALT, salt); localStorage.setItem(LS_PIN_HASH, h);
+      localStorage.removeItem(LS_PIN_FAIL); localStorage.removeItem(LS_PIN_WAIT);
+      $('pinOverlay').classList.remove('open'); refreshPinUI(); showToast('PIN 잠금이 켜졌어요!'); return;
+    }
+    // Check cooldown
+    const waitUntil = Number(localStorage.getItem(LS_PIN_WAIT) || 0);
+    if (Date.now() < waitUntil) {
+      shakePin(`${Math.ceil((waitUntil - Date.now()) / 1000)}초 뒤에 다시 시도하세요`); return;
+    }
+    const salt = localStorage.getItem(LS_PIN_SALT) || '';
+    const saved = localStorage.getItem(LS_PIN_HASH) || '';
+    const got = await hashPin(pinBuf, salt);
+    if (got !== saved) {
+      const fails = Number(localStorage.getItem(LS_PIN_FAIL) || 0) + 1;
+      localStorage.setItem(LS_PIN_FAIL, String(fails));
+      if (fails >= 5) {
+        localStorage.setItem(LS_PIN_WAIT, String(Date.now() + 30000));
+        localStorage.setItem(LS_PIN_FAIL, '0');
+        shakePin('5회 오류 · 30초 후 다시 시도하세요');
+      } else shakePin(`PIN이 틀렸어요 (${fails}/5)`);
+      return;
+    }
+    localStorage.removeItem(LS_PIN_FAIL); localStorage.removeItem(LS_PIN_WAIT);
+    if (pinMode === 'disable') {
+      localStorage.removeItem(LS_PIN_SALT); localStorage.removeItem(LS_PIN_HASH);
+      $('pinOverlay').classList.remove('open'); refreshPinUI(); showToast('PIN 잠금이 꺼졌어요');
+    } else {
+      $('pinOverlay').classList.remove('open');
+    }
+  }
+  $('pinPad').querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => {
+    if (pinBuf.length >= 6) return; pinBuf += btn.dataset.k; renderPinDots();
+  });
+  $('pinDelBtn').onclick = () => { pinBuf = pinBuf.slice(0, -1); renderPinDots(); };
+  $('pinCancelBtn').onclick = () => { if (pinMode !== 'unlock') $('pinOverlay').classList.remove('open'); };
+  $('pinSubmitBtn').onclick = submitPin;
+  $('pinSetupBtn').onclick = () => { $('backupOverlay').classList.remove('open'); openPinOverlay('setup1'); };
+  $('pinLockNowBtn').onclick = () => { $('backupOverlay').classList.remove('open'); openPinOverlay('unlock'); };
+  $('pinDisableBtn').onclick = () => { $('backupOverlay').classList.remove('open'); openPinOverlay('disable'); };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pinHiddenAt = Date.now();
+    else if (hasPin() && pinHiddenAt && (Date.now() - pinHiddenAt > 8000)) openPinOverlay('unlock');
+  });
+
+  // AES-256-GCM Encrypted Backup helpers
+  async function deriveAesKey(password, saltBytes) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function encryptBackup(plainJson, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesKey(password, salt);
+    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plainJson));
+    return JSON.stringify({ app: 'jangsu-desk', version: '1.0', encrypted: true, alg: 'AES-GCM-256', salt: bufToB64(salt), iv: bufToB64(iv), data: bufToB64(cipher) });
+  }
+  async function decryptBackup(payload, password) {
+    const salt = b64ToBuf(payload.salt), iv = b64ToBuf(payload.iv), data = b64ToBuf(payload.data);
+    const key = await deriveAesKey(password, salt);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  function askPassword(title, desc, needConfirm, cb) {
+    $('pwdTitle').textContent = title; $('pwdDesc').textContent = desc;
+    $('pwdInput').value = ''; $('pwdConfirmInput').value = '';
+    $('pwdConfirmWrap').style.display = needConfirm ? '' : 'none';
+    pwdCb = { cb, needConfirm }; $('pwdOverlay').classList.add('open');
+    setTimeout(() => $('pwdInput').focus(), 100);
+  }
+  $('pwdCancelBtn').onclick = () => { $('pwdOverlay').classList.remove('open'); pwdCb = null; };
+  $('pwdOkBtn').onclick = async () => {
+    if (!pwdCb) return;
+    const p1 = $('pwdInput').value, p2 = $('pwdConfirmInput').value;
+    if (p1.length < 4) { showToast('비밀번호를 4자 이상 입력해 주세요'); return; }
+    if (pwdCb.needConfirm && p1 !== p2) { showToast('비밀번호가 서로 달라요'); return; }
+    const fn = pwdCb.cb; pwdCb = null; $('pwdOverlay').classList.remove('open');
+    await fn(p1);
+  };
+
   // ===== Backup & Theme =====
-  $('backupBtn').onclick = () => $('backupOverlay').classList.add('open');
+  $('backupBtn').onclick = () => { refreshPinUI(); $('backupOverlay').classList.add('open'); };
   $('backupCloseBtn').onclick = () => $('backupOverlay').classList.remove('open');
   $('seedTaxesBtn').onclick = seedDefaultTaxes;
+  $('exportEncBtn').onclick = () => {
+    $('backupOverlay').classList.remove('open');
+    askPassword('🔒 암호화 백업 비밀번호 설정', '백업 파일을 AES-256으로 잠급니다. 이 비밀번호를 잊으면 복원할 수 없으니 꼭 기억해 두세요.', true, async (pwd) => {
+      try {
+        const plain = JSON.stringify({ app: 'jangsu-desk', version: '1.0', exportedAt: new Date().toISOString(), ...state });
+        const enc = await encryptBackup(plain, pwd);
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([enc], { type: 'application/json' }));
+        a.download = `장수자산세금_암호백업_${new Date().toISOString().slice(0,10)}.json`; a.click();
+        showToast('암호화 백업 저장 완료!');
+      } catch { showToast('암호화 실패 (브라우저 보안 기능 확인)'); }
+    });
+  };
   $('exportBtn').onclick = () => {
     const blob = new Blob([JSON.stringify({ app: 'jangsu-desk', version: '1.0', exportedAt: new Date().toISOString(), ...state })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -1263,11 +1476,20 @@
   $('importInput').onchange = async (e) => {
     const f = e.target.files?.[0]; if (!f) return;
     try {
-      const data = JSON.parse(await f.text());
-      for (const k of Object.values(STORES)) {
-        if (Array.isArray(data[k])) for (const item of data[k]) if (item && item.id) await putItem(k, item);
-      }
-      $('backupOverlay').classList.remove('open'); showToast('복원 완료!'); render();
+      const raw = JSON.parse(await f.text());
+      const restoreData = async (data) => {
+        for (const k of Object.values(STORES)) {
+          if (Array.isArray(data[k])) for (const item of data[k]) if (item && item.id) await putItem(k, item);
+        }
+        $('backupOverlay').classList.remove('open'); showToast('복원 완료!'); render();
+      };
+      if (raw && raw.encrypted) {
+        $('backupOverlay').classList.remove('open');
+        askPassword('🔓 암호화 백업 복원', '백업을 만들 때 설정한 비밀번호를 입력해 주세요.', false, async (pwd) => {
+          try { const dec = await decryptBackup(raw, pwd); await restoreData(dec); }
+          catch { showToast('비밀번호가 맞지 않거나 파일이 손상됐어요'); }
+        });
+      } else await restoreData(raw);
     } catch { showToast('올바른 백업 파일이 아니에요'); }
   };
 
@@ -1318,7 +1540,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_v1')) { sessionStorage.setItem('jd_reloaded_v1', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec1')) { sessionStorage.setItem('jd_reloaded_sec1', '1'); location.reload(); } } catch {}
     });
   }
 
@@ -1326,7 +1548,9 @@
     try { applyTheme(localStorage.getItem('jd_theme') || 'emerald'); } catch { applyTheme('emerald'); }
     try { db = await openDB(); storageMode = 'idb'; } catch { storageMode = 'ls'; }
     await loadAll();
+    refreshPinUI();
     render();
+    if (hasPin()) openPinOverlay('unlock');
   })();
 })();
 </script>
