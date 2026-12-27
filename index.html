@@ -976,10 +976,14 @@
       <div class="sum-box"><div class="k">${mm}월 미입금</div><div class="v ${unpaidSum>0?'danger':''}">${fmtWon(unpaidSum)}</div></div>`;
 
     const q = $('rentalSearch').value.trim().toLowerCase();
+    const isHyatt = (r) => /(하얏트빌|하야트빌)/.test(`${r.name || ''} ${r.addr || ''}`);
     const list = state.rentals.filter(r => {
       if (!q) return true;
       return `${r.name||''} ${r.addr||''} ${r.tenant||''}`.toLowerCase().includes(q);
     }).sort((a, b) => {
+      const ha = isHyatt(a) ? 1 : 0;
+      const hb = isHyatt(b) ? 1 : 0;
+      if (ha !== hb) return ha - hb;
       const areaA = extractAreaKey(`${a.addr || ''} ${a.name || ''}`);
       const areaB = extractAreaKey(`${b.addr || ''} ${b.name || ''}`);
       const cmp = compareName(areaA || 'ㅎ', areaB || 'ㅎ');
@@ -993,7 +997,16 @@
     }
 
     const wrap = document.createElement('div'); wrap.className = 'stack';
+    const hasOther = list.some(r => !isHyatt(r));
+    let hyattHeaderAdded = false;
     list.forEach(r => {
+      if (isHyatt(r) && hasOther && !hyattHeaderAdded) {
+        hyattHeaderAdded = true;
+        const hd = document.createElement('div');
+        hd.className = 'sec-head'; hd.style.margin = '10px 2px 2px';
+        hd.innerHTML = '<span>🏢 하얏트빌</span><span>하단 배치</span>';
+        wrap.appendChild(hd);
+      }
       const paid = isPaid(r.id, curMonth);
       const docs = r.docs || {};
       const docCount = ['contract','idcard','bank'].filter(k => docs[k]).length;
@@ -1739,7 +1752,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_sec4')) { sessionStorage.setItem('jd_reloaded_sec4', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec5')) { sessionStorage.setItem('jd_reloaded_sec5', '1'); location.reload(); } } catch {}
     });
   }
 
