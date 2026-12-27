@@ -335,6 +335,28 @@
     background: rgba(12,15,14,.9); border-top: 1px solid rgba(255,255,255,.12);
   }
 
+  .item-card.pastel-0 { background: #EEF7F2; border-color: rgba(20,90,56,.12); }
+  .item-card.pastel-1 { background: #EEF5FC; border-color: rgba(32,96,168,.12); }
+  .item-card.pastel-2 { background: #FCF6E8; border-color: rgba(168,118,22,.14); }
+  .item-card.pastel-3 { background: #F4F0FA; border-color: rgba(102,68,168,.12); }
+  .item-card.pastel-4 { background: #FBF1ED; border-color: rgba(168,78,52,.12); }
+  .item-card.pastel-5 { background: #EAF6F7; border-color: rgba(28,118,128,.12); }
+  .item-card.pastel-6 { background: #FAF0F4; border-color: rgba(158,62,98,.12); }
+  .item-card.pastel-7 { background: #F5F3EE; border-color: rgba(118,104,76,.14); }
+  .item-card.pastel-car { background: #F2F4F7; border-color: rgba(70,84,104,.14); }
+  @media (prefers-color-scheme: dark) {
+    .item-card.pastel-0 { background: rgba(74,168,122,.16); border-color: rgba(110,208,158,.24); }
+    .item-card.pastel-1 { background: rgba(88,152,224,.16); border-color: rgba(124,182,244,.24); }
+    .item-card.pastel-2 { background: rgba(218,174,72,.16); border-color: rgba(236,198,106,.24); }
+    .item-card.pastel-3 { background: rgba(150,118,212,.16); border-color: rgba(182,154,236,.24); }
+    .item-card.pastel-4 { background: rgba(220,128,102,.16); border-color: rgba(238,160,136,.24); }
+    .item-card.pastel-5 { background: rgba(68,172,182,.16); border-color: rgba(108,204,214,.24); }
+    .item-card.pastel-6 { background: rgba(208,112,148,.16); border-color: rgba(232,148,180,.24); }
+    .item-card.pastel-7 { background: rgba(176,162,134,.16); border-color: rgba(206,194,168,.24); }
+    .item-card.pastel-car { background: rgba(130,148,172,.16); border-color: rgba(164,180,204,.24); }
+  }
+  .area-pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.06); color: var(--text); }
+  @media (prefers-color-scheme: dark) { .area-pill { background: rgba(255,255,255,.12); } }
   .toast {
     position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     background: rgba(15, 23, 20, .92); color: #FFFFFF; padding: 10px 18px; border-radius: 999px;
@@ -851,7 +873,18 @@
     $('assetChips').innerHTML = chips.map(c => `<button class="chip ${assetFilter===c?'on':''}" data-af="${c}">${c}</button>`).join('');
     $('assetChips').querySelectorAll('button').forEach(b => b.onclick = () => { assetFilter = b.dataset.af; renderAssets(); });
 
-    const list = state.assets.filter(a => assetFilter === '전체' || a.type === assetFilter).sort((a,b) => compareName(a.name, b.name));
+    const list = state.assets.filter(a => assetFilter === '전체' || a.type === assetFilter).sort((a, b) => {
+      const aCar = a.type === '자동차' ? 1 : 0;
+      const bCar = b.type === '자동차' ? 1 : 0;
+      if (aCar !== bCar) return aCar - bCar;
+      if (!aCar) {
+        const areaA = extractAreaKey(`${a.sub || ''} ${a.name || ''}`);
+        const areaB = extractAreaKey(`${b.sub || ''} ${b.name || ''}`);
+        const cmp = compareName(areaA || 'ㅎ', areaB || 'ㅎ');
+        if (cmp !== 0) return cmp;
+      }
+      return compareName(a.name, b.name);
+    });
     $('assetCount').textContent = `${list.length}건`;
     if (!list.length) {
       $('assetList').innerHTML = `<div class="empty"><div class="big">🏠</div><strong>아직 등록된 자산이 없어요</strong><p>보유한 부동산(단독/공동명의)과 자동차를<br>넣어 두고 관련 세금·보험을 한눈에 관리하세요.</p><button class="btn-soft" id="emptyAddAsset">＋ 첫 자산 등록하기</button></div>`;
@@ -859,8 +892,20 @@
       return;
     }
     const wrap = document.createElement('div'); wrap.className = 'stack';
+    let carHeaderAdded = false;
+    const hasProp = list.some(a => a.type !== '자동차');
     list.forEach(a => {
-      const btn = document.createElement('button'); btn.className = 'item-card';
+      if (a.type === '자동차' && hasProp && !carHeaderAdded) {
+        carHeaderAdded = true;
+        const hd = document.createElement('div');
+        hd.className = 'sec-head'; hd.style.margin = '10px 2px 2px';
+        hd.innerHTML = '<span>🚗 자동차</span><span>하단 배치</span>';
+        wrap.appendChild(hd);
+      }
+      const btn = document.createElement('button');
+      const areaKey = a.type === '자동차' ? '' : extractAreaKey(`${a.sub || ''} ${a.name || ''}`);
+      const colorCls = a.type === '자동차' ? 'pastel-car' : areaColorClass(areaKey);
+      btn.className = `item-card ${colorCls}`.trim();
       const icon = a.type === '자동차' ? '🚗' : '🏠';
       const d = a.dueDate ? daysUntil(a.dueDate) : null;
       const dBadge = d !== null ? `<span class="badge ${d<=14?'danger':d<=45?'warn':'neutral'}">${a.type==='자동차'?'검사·보험':'일정'} ${ddayText(d)}</span>` : `<span class="badge key">${esc(a.owner || '단독명의')}</span>`;
@@ -872,7 +917,7 @@
       if (docCnt) metaBits.push(`서류 ${docCnt}건`);
       btn.innerHTML = `
         <div class="item-left">
-          <div class="item-title-row"><span class="badge neutral">${icon} ${esc(a.type)}</span><span class="item-title">${esc(a.name)}</span></div>
+          <div class="item-title-row"><span class="badge neutral">${icon} ${esc(a.type)}</span>${areaKey ? `<span class="area-pill">${esc(areaKey)}</span>` : ''}<span class="item-title">${esc(a.name)}</span></div>
           <div class="item-sub">${esc(metaBits.filter(Boolean).join(' · '))}</div>
         </div>
         <div class="item-right">${dBadge}<span class="tiny-note">${esc(a.memo || a.owner || '')}</span></div>`;
@@ -882,7 +927,35 @@
     $('assetList').innerHTML = ''; $('assetList').appendChild(wrap);
   }
 
+  function extractAreaKey(text) {
+    const s = (text || '').trim();
+    if (!s) return '';
+    const mDong = s.match(/([가-힣0-9]{1,8}(?:동|읍|면))/);
+    if (mDong) return mDong[1];
+    const mCity = s.match(/(서울|부산|대구|인천|광주|대전|울산|세종|김천|구미|경주|포항|안동|창원|수원|용인|성남|고양|분당|제주)/);
+    if (mCity) return mCity[1];
+    const mGu = s.match(/([가-힣]{1,5}구)/);
+    if (mGu) return mGu[1];
+    return '';
+  }
+  const areaColorMap = {};
+  function areaColorClass(areaKey) {
+    if (!areaKey) return '';
+    if (areaColorMap[areaKey] === undefined) {
+      const used = Object.keys(areaColorMap).length;
+      areaColorMap[areaKey] = used % 8;
+    }
+    return `pastel-${areaColorMap[areaKey]}`;
+  }
+  function seedAreaColorOrder() {
+    const keys = new Set();
+    state.assets.forEach(a => { if (a.type !== '자동차') { const k = extractAreaKey(`${a.sub || ''} ${a.name || ''}`); if (k) keys.add(k); } });
+    state.rentals.forEach(r => { const k = extractAreaKey(`${r.addr || ''} ${r.name || ''}`); if (k) keys.add(k); });
+    [...keys].sort(compareName).forEach((k, i) => { areaColorMap[k] = i % 8; });
+  }
+
   function renderRentals() {
+    seedAreaColorOrder();
     const [yy, mm] = curMonth.split('-').map(Number);
     $('monthLabel').textContent = `${yy}년 ${mm}월`;
     const totalExpected = state.rentals.reduce((s, r) => s + Number(r.rent || 0), 0);
@@ -906,7 +979,12 @@
     const list = state.rentals.filter(r => {
       if (!q) return true;
       return `${r.name||''} ${r.addr||''} ${r.tenant||''}`.toLowerCase().includes(q);
-    }).sort((a,b) => compareName(a.name, b.name));
+    }).sort((a, b) => {
+      const areaA = extractAreaKey(`${a.addr || ''} ${a.name || ''}`);
+      const areaB = extractAreaKey(`${b.addr || ''} ${b.name || ''}`);
+      const cmp = compareName(areaA || 'ㅎ', areaB || 'ㅎ');
+      return cmp !== 0 ? cmp : compareName(a.name, b.name);
+    });
 
     if (!list.length) {
       $('rentalList').innerHTML = `<div class="empty"><div class="big">📋</div><strong>${state.rentals.length?'검색 결과가 없어요':'아직 등록된 임대물건이 없어요'}</strong><p>물건을 하나씩 입력하면 이곳에 <b>① 이름 · ② 동 · ③ 세입자</b>가<br>전체 목록으로 뜨고, 눌러서 입주카드·서류 3종을 볼 수 있어요.</p><button class="btn-soft" id="emptyAddRent">＋ 첫 임대물건 등록</button></div>`;
@@ -919,10 +997,12 @@
       const paid = isPaid(r.id, curMonth);
       const docs = r.docs || {};
       const docCount = ['contract','idcard','bank'].filter(k => docs[k]).length;
-      const btn = document.createElement('button'); btn.className = 'item-card';
+      const areaKey = extractAreaKey(`${r.addr || ''} ${r.name || ''}`);
+      const btn = document.createElement('button');
+      btn.className = `item-card ${areaColorClass(areaKey)}`.trim();
       btn.innerHTML = `
         <div class="item-left">
-          <div class="item-title-row"><span class="badge neutral">${esc(r.kind || '상가')}</span><span class="item-title">${esc(r.name)}</span></div>
+          <div class="item-title-row"><span class="badge neutral">${esc(r.kind || '상가')}</span>${areaKey ? `<span class="area-pill">${esc(areaKey)}</span>` : ''}<span class="item-title">${esc(r.name)}</span></div>
           <div class="item-sub">${esc(r.addr || '주소 미입력')} · 세입자 ${esc(r.tenant || '미입력')}</div>
         </div>
         <div class="item-right">
@@ -1017,7 +1097,7 @@
     $('taxList').innerHTML = ''; $('taxList').appendChild(wrap);
   }
 
-  function render() { renderTabs(); renderAssets(); renderRentals(); renderTaxes(); }
+  function render() { seedAreaColorOrder(); renderTabs(); renderAssets(); renderRentals(); renderTaxes(); }
 
   // ===== Rental Detail Card (입주카드 ①~⑦ + ⑧) =====
   function openRentalCard(id) {
@@ -1659,7 +1739,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_sec3')) { sessionStorage.setItem('jd_reloaded_sec3', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec4')) { sessionStorage.setItem('jd_reloaded_sec4', '1'); location.reload(); } } catch {}
     });
   }
 
