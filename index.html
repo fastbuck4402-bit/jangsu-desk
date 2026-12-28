@@ -117,6 +117,17 @@
   }
   .ov-item:first-child { border-top: none; }
   .ov-item:active { background: var(--fill); }
+  .ov-item.vacant { background: #FFF2E6; color: #9A4A0B; }
+  .ov-item.vacant .ov-name { font-weight: 800; }
+  .ov-tag { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 5px; background: #F08A24; color: #fff; flex-shrink: 0; }
+  .ov-open { font-size: 13px; color: var(--quiet); padding: 0 2px 0 4px; flex-shrink: 0; line-height: 1; }
+  .ov-row { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+  .ov-row:first-child { border-top: none; }
+  .ov-row .ov-item { border-top: none; flex: 1; min-width: 0; }
+  .ov-row.vacant { background: #FFF2E6; }
+  .ov-row.vacant .ov-item { color: #9A4A0B; }
+  .ov-row .ov-open-btn { border: none; background: transparent; padding: 0 9px 0 4px; color: var(--quiet); font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; }
+  .ov-row .ov-open-btn:active { background: rgba(0,0,0,.06); }
   .ov-num { font-size: 10.5px; font-weight: 700; color: var(--quiet); min-width: 14px; }
   .ov-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ov-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
@@ -455,7 +466,7 @@
         <div id="ovRentalList"></div>
       </div>
     </div>
-    <div class="tiny-note" style="text-align:center;margin-top:8px">항목을 누르면 상세·수정 화면이 바로 열립니다 · 초록점 입금완료 / 빨간점 미입금</div>
+    <div class="tiny-note" style="text-align:center;margin-top:8px">임대 이름 터치 = <b>공실(주황) ↔ 입주</b> 즉시 저장 · 오른쪽 <b>›</b> = 입주카드 열기</div>
   </section>
 
   <!-- TAB: ASSETS -->
@@ -937,13 +948,14 @@
     const totalRent = state.rentals.reduce((s, r) => s + Number(r.rent || 0), 0);
     const reCnt = state.assets.filter(a => a.type !== '자동차').length;
     const carCnt = state.assets.filter(a => a.type === '자동차').length;
+    const vacCnt = state.rentals.filter(r => r.vacant).length;
     $('ovHero').innerHTML = `
       <div class="hero-top">
         <div class="hero-lbl">한눈에 총괄표 (${yy}년)</div>
         <span class="hero-pill">${curMonth} 기준</span>
       </div>
       <div class="hero-main">자산 ${state.assets.length}건 · 임대 ${state.rentals.length}곳</div>
-      <div class="hero-sub">부동산 ${reCnt} · 자동차 ${carCnt} · 월 임대료 합계 ${fmtWon(totalRent)}</div>`;
+      <div class="hero-sub">부동산 ${reCnt} · 자동차 ${carCnt} · 공실 ${vacCnt}곳 · 월 ${fmtWon(totalRent)}</div>`;
 
     $('ovAssetCnt').textContent = `${state.assets.length}건`;
     $('ovRentalCnt').textContent = `${state.rentals.length}곳`;
@@ -1005,11 +1017,27 @@
           html += `<div class="ov-grp">${g.label}</div>`;
         }
         n++;
+        const vac = Boolean(r.vacant);
         const paid = isPaid(r.id, curMonth);
-        html += `<button class="ov-item" data-rid="${esc(r.id)}"><span class="ov-num">${n}</span><span class="ov-name">${esc(r.name)}</span><span class="ov-dot ${paid?'ok':'no'}" title="${paid?'입금완료':'미입금'}"></span></button>`;
+        html += `<div class="ov-row ${vac ? 'vacant' : ''}">
+          <button class="ov-item ${vac ? 'vacant' : ''}" data-vac="${esc(r.id)}" title="눌러서 공실/입주 전환">
+            <span class="ov-num">${n}</span>
+            <span class="ov-name">${esc(r.name)}</span>
+            ${vac ? `<span class="ov-tag">공실</span>` : `<span class="ov-dot ${paid?'ok':'no'}" title="${paid?'입금완료':'미입금'}"></span>`}
+          </button>
+          <button class="ov-open-btn" data-rid="${esc(r.id)}" title="입주카드 열기" aria-label="입주카드 열기">›</button>
+        </div>`;
       });
       rWrap.innerHTML = html;
-      rWrap.querySelectorAll('.ov-item').forEach(b => b.onclick = () => openRentalCard(b.dataset.rid));
+      rWrap.querySelectorAll('[data-vac]').forEach(b => b.onclick = async () => {
+        const r = state.rentals.find(x => x.id === b.dataset.vac);
+        if (!r) return;
+        const next = !r.vacant;
+        await putItem(STORES.rentals, { ...r, vacant: next, updatedAt: Date.now() });
+        showToast(next ? `${r.name}: 공실로 표시` : `${r.name}: 입주로 변경`);
+        render();
+      });
+      rWrap.querySelectorAll('[data-rid]').forEach(b => b.onclick = () => openRentalCard(b.dataset.rid));
     }
   }
 
@@ -1200,7 +1228,7 @@
           <div class="item-sub">${esc(r.addr || '주소 미입력')} · 세입자 ${esc(r.tenant || '미입력')}</div>
         </div>
         <div class="item-right">
-          <span class="badge ${paid?'ok':'danger'}">${paid?'입금완료':'미입금'}</span>
+          ${r.vacant ? `<span class="ov-tag" style="font-size:11px;padding:3px 8px">공실</span>` : `<span class="badge ${paid?'ok':'danger'}">${paid?'입금완료':'미입금'}</span>`}
           <span class="tiny-note">서류 ${docCount}/6</span>
         </div>`;
       btn.onclick = () => openRentalCard(r.id);
@@ -1599,7 +1627,7 @@
       deposit: parseNum($('reDeposit').value), rent: parseNum($('reRent').value),
       account: $('reAccount').value.trim(), kind: $('reKind').value, startDate: $('reStartDate').value || '', payDay: $('rePayDay').value.trim(),
       assetId: $('reAssetId').value || '',
-      memo: $('reMemo').value.trim(), docs: old?.docs || {}, createdAt: old?.createdAt || Date.now(), updatedAt: Date.now()
+      memo: $('reMemo').value.trim(), docs: old?.docs || {}, vacant: Boolean(old?.vacant), createdAt: old?.createdAt || Date.now(), updatedAt: Date.now()
     };
     await putItem(STORES.rentals, rec);
     $('rentalEditOverlay').classList.remove('open');
@@ -2023,7 +2051,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_sec10')) { sessionStorage.setItem('jd_reloaded_sec10', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec11')) { sessionStorage.setItem('jd_reloaded_sec11', '1'); location.reload(); } } catch {}
     });
   }
 
