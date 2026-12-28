@@ -328,8 +328,12 @@
     padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
     background: rgba(12,15,14,.9); border-bottom: 1px solid rgba(255,255,255,.12);
   }
-  .dv-body { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 12px; }
-  .dv-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+  .dv-body { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 12px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .dv-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; transform-origin: center center; will-change: transform; touch-action: none; -webkit-user-drag: none; }
+  .dv-zoom-bar { display: none; align-items: center; gap: 4px; }
+  .dv-zoom-bar.on { display: flex; }
+  .dv-zbtn { min-width: 34px; height: 32px; padding: 0 8px; border-radius: 8px; border: none; background: rgba(255,255,255,.16); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .dv-zbtn:active { background: rgba(255,255,255,.28); }
   .dv-foot {
     display: flex; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
     background: rgba(12,15,14,.9); border-top: 1px solid rgba(255,255,255,.12);
@@ -643,8 +647,15 @@
 <!-- FULLSCREEN DOC VIEWER -->
 <div class="doc-viewer" id="docViewer">
   <div class="dv-head">
-    <strong id="dvTitle">첨부서류</strong>
-    <button class="icon-btn" style="background:rgba(255,255,255,.15);color:#fff;border:none" id="dvCloseBtn">닫기</button>
+    <strong id="dvTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px">첨부서류</strong>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+      <div class="dv-zoom-bar" id="dvZoomBar">
+        <button class="dv-zbtn" id="dvZoomOutBtn" aria-label="축소">−</button>
+        <button class="dv-zbtn" id="dvZoomResetBtn" aria-label="원크기">100%</button>
+        <button class="dv-zbtn" id="dvZoomInBtn" aria-label="확대">+</button>
+      </div>
+      <button class="icon-btn" style="background:rgba(255,255,255,.15);color:#fff;border:none" id="dvCloseBtn">닫기</button>
+    </div>
   </div>
   <div class="dv-body" id="dvBody"></div>
   <div class="dv-foot">
@@ -1297,15 +1308,99 @@
     pendingDoc = null;
   };
 
+  let dvZoom = { scale: 1, tx: 0, ty: 0, img: null };
+  function applyDvTransform(smooth = false) {
+    if (!dvZoom.img) return;
+    if (dvZoom.scale <= 1.01) { dvZoom.scale = 1; dvZoom.tx = 0; dvZoom.ty = 0; }
+    const box = $('dvBody').getBoundingClientRect();
+    const maxTx = Math.max(0, (dvZoom.img.offsetWidth * dvZoom.scale - box.width) / 2 + 24);
+    const maxTy = Math.max(0, (dvZoom.img.offsetHeight * dvZoom.scale - box.height) / 2 + 24);
+    dvZoom.tx = Math.max(-maxTx, Math.min(maxTx, dvZoom.tx));
+    dvZoom.ty = Math.max(-maxTy, Math.min(maxTy, dvZoom.ty));
+    dvZoom.img.style.transition = smooth ? 'transform .18s ease-out' : 'none';
+    dvZoom.img.style.transform = `translate3d(${dvZoom.tx}px, ${dvZoom.ty}px, 0) scale(${dvZoom.scale})`;
+    $('dvZoomResetBtn').textContent = Math.round(dvZoom.scale * 100) + '%';
+  }
+  function setDvScale(next, smooth = true) {
+    dvZoom.scale = Math.max(1, Math.min(5, next));
+    if (dvZoom.scale === 1) { dvZoom.tx = 0; dvZoom.ty = 0; }
+    applyDvTransform(smooth);
+  }
+  $('dvZoomInBtn').onclick = () => setDvScale(dvZoom.scale + 0.5);
+  $('dvZoomOutBtn').onclick = () => setDvScale(dvZoom.scale - 0.5);
+  $('dvZoomResetBtn').onclick = () => setDvScale(1);
+
+  (function bindDvZoomGestures() {
+    const body = $('dvBody');
+    let pinchDist0 = 0, pinchScale0 = 1;
+    let panX0 = 0, panY0 = 0, panTx0 = 0, panTy0 = 0, panning = false;
+    let lastTap = 0;
+    const dist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    body.addEventListener('touchstart', (e) => {
+      if (!dvZoom.img) return;
+      if (e.touches.length === 2) {
+        panning = false;
+        pinchDist0 = dist(e.touches[0], e.touches[1]);
+        pinchScale0 = dvZoom.scale;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTap < 280) {
+          e.preventDefault();
+          setDvScale(dvZoom.scale > 1.2 ? 1 : 2.5, true);
+          lastTap = 0;
+          return;
+        }
+        lastTap = now;
+        if (dvZoom.scale > 1.01) {
+          panning = true;
+          panX0 = e.touches[0].clientX; panY0 = e.touches[0].clientY;
+          panTx0 = dvZoom.tx; panTy0 = dvZoom.ty;
+        }
+      }
+    }, { passive: false });
+
+    body.addEventListener('touchmove', (e) => {
+      if (!dvZoom.img) return;
+      if (e.touches.length === 2 && pinchDist0 > 0) {
+        e.preventDefault();
+        const ratio = dist(e.touches[0], e.touches[1]) / pinchDist0;
+        dvZoom.scale = Math.max(1, Math.min(5, pinchScale0 * ratio));
+        applyDvTransform(false);
+      } else if (e.touches.length === 1 && panning && dvZoom.scale > 1.01) {
+        e.preventDefault();
+        dvZoom.tx = panTx0 + (e.touches[0].clientX - panX0);
+        dvZoom.ty = panTy0 + (e.touches[0].clientY - panY0);
+        applyDvTransform(false);
+      }
+    }, { passive: false });
+
+    body.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) pinchDist0 = 0;
+      if (e.touches.length === 0) { panning = false; applyDvTransform(true); }
+    });
+
+    body.addEventListener('wheel', (e) => {
+      if (!dvZoom.img) return;
+      e.preventDefault();
+      setDvScale(dvZoom.scale + (e.deltaY < 0 ? 0.35 : -0.35), false);
+    }, { passive: false });
+  })();
+
   function openDocViewer(rentalId, slot, assetId = null) {
     const owner = assetId ? state.assets.find(x => x.id === assetId) : state.rentals.find(x => x.id === rentalId);
     const doc = owner?.docs?.[slot]; if (!doc) return;
     viewingDoc = { rentalId, assetId, slot, doc };
     $('dvTitle').textContent = `${owner.name} · ${SLOT_NAMES[slot] || slot}`;
+    dvZoom = { scale: 1, tx: 0, ty: 0, img: null };
     if (doc.type === 'pdf') {
+      $('dvZoomBar').classList.remove('on');
       $('dvBody').innerHTML = `<div style="text-align:center;color:#dfe7e4"><div style="font-size:48px;margin-bottom:10px">📄</div><b>${esc(doc.name)}</b><p style="font-size:13px;opacity:.75">아래 [저장/공유] 버튼을 누르면 PDF를 열어 볼 수 있어요.</p></div>`;
     } else {
-      $('dvBody').innerHTML = `<img src="${doc.dataUrl}" alt="${esc(SLOT_NAMES[slot] || slot)}">`;
+      $('dvZoomBar').classList.add('on');
+      $('dvBody').innerHTML = `<img id="dvImg" src="${doc.dataUrl}" alt="${esc(SLOT_NAMES[slot] || slot)}">`;
+      dvZoom.img = $('dvImg');
+      applyDvTransform(false);
     }
     $('docViewer').classList.add('open');
   }
@@ -1795,7 +1890,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_sec7')) { sessionStorage.setItem('jd_reloaded_sec7', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec8')) { sessionStorage.setItem('jd_reloaded_sec8', '1'); location.reload(); } } catch {}
     });
   }
 
