@@ -88,16 +88,41 @@
     font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
   }
 
-  /* Main 3 Tabs */
+  /* Main 4 Tabs */
   .tabs {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px;
     background: var(--fill); padding: 4px; border-radius: 15px; margin-bottom: 14px;
   }
   .tab {
-    height: 40px; border-radius: 11px; font-size: 14px; font-weight: 700; color: var(--quiet);
-    display: flex; align-items: center; justify-content: center; gap: 4px;
+    height: 40px; border-radius: 11px; font-size: 13px; font-weight: 700; color: var(--quiet);
+    display: flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap;
   }
   .tab.on { background: var(--card); color: var(--key); box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+
+  /* Overview 1-page table */
+  .ov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+  .ov-col { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .ov-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 10px; background: var(--fill); border-bottom: 1px solid var(--line);
+    font-size: 12.5px; font-weight: 800; color: var(--text);
+  }
+  .ov-cnt { font-size: 11px; font-weight: 700; color: var(--key); background: var(--key-soft); padding: 1px 6px; border-radius: 999px; }
+  .ov-grp { padding: 5px 10px 3px; font-size: 10.5px; font-weight: 800; color: var(--quiet); background: rgba(0,0,0,.02); border-top: 1px solid var(--line); }
+  .ov-item {
+    width: 100%; display: flex; align-items: center; gap: 5px;
+    padding: 7px 10px; border: none; border-top: 1px solid var(--line);
+    background: transparent; text-align: left; font-size: 12.5px; font-weight: 600; color: var(--text);
+    line-height: 1.25; cursor: pointer;
+  }
+  .ov-item:first-child { border-top: none; }
+  .ov-item:active { background: var(--fill); }
+  .ov-num { font-size: 10.5px; font-weight: 700; color: var(--quiet); min-width: 14px; }
+  .ov-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ov-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .ov-dot.ok { background: #1E9E60; }
+  .ov-dot.no { background: #D94848; }
+  .ov-empty { padding: 18px 10px; text-align: center; font-size: 12px; color: var(--quiet); }
 
   /* Hero */
   .hero {
@@ -411,10 +436,27 @@
   </header>
 
   <div class="tabs">
+    <button class="tab on" data-tab="overview">📊 총괄표</button>
     <button class="tab" data-tab="assets">🏠 자산</button>
-    <button class="tab on" data-tab="rentals">📋 임대</button>
+    <button class="tab" data-tab="rentals">📋 임대</button>
     <button class="tab" data-tab="taxes">📅 세금</button>
   </div>
+
+  <!-- TAB: OVERVIEW -->
+  <section id="secOverview">
+    <div class="hero" id="ovHero"></div>
+    <div class="ov-grid">
+      <div class="ov-col">
+        <div class="ov-head"><span>🏠 자산 목록</span><span class="ov-cnt" id="ovAssetCnt">0</span></div>
+        <div id="ovAssetList"></div>
+      </div>
+      <div class="ov-col">
+        <div class="ov-head"><span>📋 임대 목록</span><span class="ov-cnt" id="ovRentalCnt">0</span></div>
+        <div id="ovRentalList"></div>
+      </div>
+    </div>
+    <div class="tiny-note" style="text-align:center;margin-top:8px">항목을 누르면 상세·수정 화면이 바로 열립니다 · 초록점 입금완료 / 빨간점 미입금</div>
+  </section>
 
   <!-- TAB: ASSETS -->
   <section id="secAssets" style="display:none">
@@ -727,7 +769,7 @@
   const STORES = { assets: 'assets', rentals: 'rentals', taxes: 'taxes', payments: 'payments' };
   let db = null, storageMode = 'idb';
   let state = { assets: [], rentals: [], taxes: [], payments: [] };
-  let activeTab = 'rentals';
+  let activeTab = 'overview';
   let assetFilter = '전체';
   let taxMonthFilter = 0; // 0 = all
   let curMonth = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; })();
@@ -881,10 +923,94 @@
   // ===== Render Tabs =====
   function renderTabs() {
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === activeTab));
+    $('secOverview').style.display = activeTab === 'overview' ? '' : 'none';
     $('secAssets').style.display = activeTab === 'assets' ? '' : 'none';
     $('secRentals').style.display = activeTab === 'rentals' ? '' : 'none';
     $('secTaxes').style.display = activeTab === 'taxes' ? '' : 'none';
+    const fabWrap = document.querySelector('.fab-wrap');
+    if (fabWrap) fabWrap.style.display = activeTab === 'overview' ? 'none' : '';
     $('fabBtn').textContent = activeTab === 'assets' ? '＋ 새 자산 등록' : activeTab === 'taxes' ? '＋ 세금 일정 추가' : '＋ 새 임대물건 등록';
+  }
+
+  function renderOverview() {
+    const yy = new Date().getFullYear();
+    const totalRent = state.rentals.reduce((s, r) => s + Number(r.rent || 0), 0);
+    const reCnt = state.assets.filter(a => a.type !== '자동차').length;
+    const carCnt = state.assets.filter(a => a.type === '자동차').length;
+    $('ovHero').innerHTML = `
+      <div class="hero-top">
+        <div class="hero-lbl">한눈에 총괄표 (${yy}년)</div>
+        <span class="hero-pill">${curMonth} 기준</span>
+      </div>
+      <div class="hero-main">자산 ${state.assets.length}건 · 임대 ${state.rentals.length}곳</div>
+      <div class="hero-sub">부동산 ${reCnt} · 자동차 ${carCnt} · 월 임대료 합계 ${fmtWon(totalRent)}</div>`;
+
+    $('ovAssetCnt').textContent = `${state.assets.length}건`;
+    $('ovRentalCnt').textContent = `${state.rentals.length}곳`;
+
+    const aList = [...state.assets].sort((a, b) => {
+      const ca = a.type === '자동차' ? 1 : 0, cb = b.type === '자동차' ? 1 : 0;
+      if (ca !== cb) return ca - cb;
+      if (ca === 0) {
+        const ka = extractAreaKey(`${a.sub||''} ${a.name||''}`), kb = extractAreaKey(`${b.sub||''} ${b.name||''}`);
+        if (ka !== kb) return compareName(ka || 'ㅎ', kb || 'ㅎ');
+      }
+      return compareName(a.name, b.name);
+    });
+    const aWrap = $('ovAssetList');
+    if (!aList.length) {
+      aWrap.innerHTML = `<div class="ov-empty">등록된 자산 없음</div>`;
+    } else {
+      let html = '', lastCar = -1, n = 0;
+      aList.forEach(a => {
+        const isCar = a.type === '자동차' ? 1 : 0;
+        if (isCar !== lastCar) {
+          lastCar = isCar;
+          html += `<div class="ov-grp">${isCar ? '🚗 자동차' : '🏠 부동산'}</div>`;
+        }
+        n++;
+        html += `<button class="ov-item" data-aid="${esc(a.id)}"><span class="ov-num">${n}</span><span class="ov-name">${esc(a.name)}</span></button>`;
+      });
+      aWrap.innerHTML = html;
+      aWrap.querySelectorAll('.ov-item').forEach(b => b.onclick = () => openAssetEdit(b.dataset.aid));
+    }
+
+    const getG = (r) => {
+      const s = `${r.name||''} ${r.addr||''}`;
+      if (/(하얏트빌|하야트빌)/.test(s)) return { order: 4, label: '하얏트빌' };
+      if (/삼영/.test(s)) return { order: 0, label: '삼영' };
+      if (/(서희|한신|아파트)/.test(s)) return { order: 1, label: '아파트' };
+      if (/모암/.test(s)) return { order: 2, label: '모암동' };
+      return { order: 3, label: '기타' };
+    };
+    const fRank = (r) => {
+      const m = `${r.name||''} ${r.addr||''}`.match(/(\d+)\s*층/);
+      return m ? Number(m[1]) : 99;
+    };
+    const rList = [...state.rentals].sort((a, b) => {
+      const ga = getG(a), gb = getG(b);
+      if (ga.order !== gb.order) return ga.order - gb.order;
+      if (ga.order === 2) { const fa = fRank(a), fb = fRank(b); if (fa !== fb) return fa - fb; }
+      return compareName(a.name, b.name);
+    });
+    const rWrap = $('ovRentalList');
+    if (!rList.length) {
+      rWrap.innerHTML = `<div class="ov-empty">등록된 임대 없음</div>`;
+    } else {
+      let html = '', lastOrd = -1, n = 0;
+      rList.forEach(r => {
+        const g = getG(r);
+        if (g.order !== lastOrd) {
+          lastOrd = g.order;
+          html += `<div class="ov-grp">${g.label}</div>`;
+        }
+        n++;
+        const paid = isPaid(r.id, curMonth);
+        html += `<button class="ov-item" data-rid="${esc(r.id)}"><span class="ov-num">${n}</span><span class="ov-name">${esc(r.name)}</span><span class="ov-dot ${paid?'ok':'no'}" title="${paid?'입금완료':'미입금'}"></span></button>`;
+      });
+      rWrap.innerHTML = html;
+      rWrap.querySelectorAll('.ov-item').forEach(b => b.onclick = () => openRentalCard(b.dataset.rid));
+    }
   }
 
   function getUrgentTax() {
@@ -1165,7 +1291,7 @@
     $('taxList').innerHTML = ''; $('taxList').appendChild(wrap);
   }
 
-  function render() { seedAreaColorOrder(); renderTabs(); renderAssets(); renderRentals(); renderTaxes(); }
+  function render() { seedAreaColorOrder(); renderTabs(); renderOverview(); renderAssets(); renderRentals(); renderTaxes(); }
 
   // ===== Rental Detail Card (입주카드 ①~⑦ + ⑧) =====
   function openRentalCard(id) {
@@ -1897,7 +2023,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_sec9')) { sessionStorage.setItem('jd_reloaded_sec9', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec10')) { sessionStorage.setItem('jd_reloaded_sec10', '1'); location.reload(); } } catch {}
     });
   }
 
