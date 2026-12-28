@@ -1,4 +1,4 @@
-const CACHE = 'jangsu-desk-v1.0-sec6';
+const CACHE = 'jangsu-desk-v1.0-sec7';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png?v=1', './icon-512.png?v=1', './apple-touch-icon.png?v=1'];
 
 self.addEventListener('install', (e) => {

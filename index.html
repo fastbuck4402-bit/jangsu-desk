@@ -488,11 +488,11 @@
       <div class="field"><label>② 주소 (동까지)</label><input id="reAddr" placeholder="예: 김천 자산동"></div>
       <div class="field-row">
         <div class="field"><label>③ 세입자</label><input id="reTenant" placeholder="예: 홍길동"></div>
-        <div class="field"><label>④ 연락처</label><input id="rePhone" type="tel" placeholder="010-1234-1234"></div>
+        <div class="field"><label>④ 연락처</label><input id="rePhone" type="tel" inputmode="tel" maxlength="13" placeholder="010-0000-0000"></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>⑤ 보증금 (원)</label><input id="reDeposit" type="number" inputmode="numeric" placeholder="20000000"></div>
-        <div class="field"><label>⑥ 임대료 (월, 원)</label><input id="reRent" type="number" inputmode="numeric" placeholder="500000"></div>
+        <div class="field"><label>⑤ 보증금 (원)</label><input id="reDeposit" type="text" inputmode="numeric" placeholder="20,000,000"></div>
+        <div class="field"><label>⑥ 임대료 (월, 원)</label><input id="reRent" type="text" inputmode="numeric" placeholder="500,000"></div>
       </div>
       <div class="field"><label>⑦ 임대료 받는 계좌</label><input id="reAccount" placeholder="예: 농협 302-0000-0000-00"></div>
       <div class="field-row">
@@ -588,7 +588,7 @@
             <option value="기타">기타</option>
           </select>
         </div>
-        <div class="field"><label>예상 금액 (원)</label><input id="teAmount" type="number" inputmode="numeric" placeholder="비워둬도 됩니다"></div>
+        <div class="field"><label>예상 금액 (원)</label><input id="teAmount" type="text" inputmode="numeric" placeholder="예: 1,000,000"></div>
       </div>
       <div class="field"><label>메모 (대상 자산·가상계좌 등)</label><textarea id="teMemo" placeholder="예: 장수(510-06-43172), 홈택스 신고 등"></textarea></div>
     </div>
@@ -725,6 +725,36 @@
   let confirmCb = null;
 
   const fmtWon = (n) => Number(n || 0).toLocaleString('ko-KR') + '원';
+  const fmtNumInput = (v) => {
+    const d = String(v ?? '').replace(/\D/g, '');
+    return d ? Number(d).toLocaleString('ko-KR') : '';
+  };
+  const parseNum = (v) => Number(String(v ?? '').replace(/\D/g, '') || 0);
+  const fmtPhone = (v) => {
+    const d = String(v ?? '').replace(/\D/g, '').slice(0, 11);
+    if (!d) return '';
+    if (d.startsWith('02')) {
+      if (d.length <= 2) return d;
+      if (d.length <= 5) return `${d.slice(0,2)}-${d.slice(2)}`;
+      if (d.length <= 9) return `${d.slice(0,2)}-${d.slice(2,5)}-${d.slice(5)}`;
+      return `${d.slice(0,2)}-${d.slice(2,6)}-${d.slice(6,10)}`;
+    }
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return `${d.slice(0,3)}-${d.slice(3)}`;
+    if (d.length <= 10) return `${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`;
+    return `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7,11)}`;
+  };
+  ['reDeposit', 'reRent', 'teAmount'].forEach((id) => {
+    const el = $(id);
+    if (el) el.addEventListener('input', () => {
+      const f = fmtNumInput(el.value);
+      if (el.value !== f) el.value = f;
+    });
+  });
+  if ($('rePhone')) $('rePhone').addEventListener('input', () => {
+    const f = fmtPhone($('rePhone').value);
+    if ($('rePhone').value !== f) $('rePhone').value = f;
+  });
   const showToast = (msg) => {
     const t = $('toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove('show'), 2200);
@@ -1152,7 +1182,7 @@
         <div class="kv-row"><div><div class="kv-l">② 주소 (동까지)</div><div class="kv-v">${esc(r.addr || '미입력')}</div></div></div>
         <div class="kv-row"><div><div class="kv-l">③ 세입자</div><div class="kv-v">${esc(r.tenant || '미입력')}</div></div></div>
         <div class="kv-row">
-          <div><div class="kv-l">④ 연락처</div><div class="kv-v">${esc(r.phone || '미입력')}</div></div>
+          <div><div class="kv-l">④ 연락처</div><div class="kv-v">${esc(fmtPhone(r.phone) || '미입력')}</div></div>
           ${phoneDigits ? `<div class="kv-acts"><a class="mini-btn key" href="tel:${phoneDigits}">전화</a><a class="mini-btn" href="sms:${phoneDigits}">문자</a></div>` : ''}
         </div>
         <div class="kv-row"><div><div class="kv-l">⑤ 보증금</div><div class="kv-v">${r.deposit ? fmtWon(r.deposit) : '미입력'}</div></div></div>
@@ -1318,9 +1348,9 @@
     $('reName').value = r?.name || '';
     $('reAddr').value = r?.addr || '';
     $('reTenant').value = r?.tenant || '';
-    $('rePhone').value = r?.phone || '';
-    $('reDeposit').value = r?.deposit || '';
-    $('reRent').value = r?.rent || '';
+    $('rePhone').value = fmtPhone(r?.phone || '');
+    $('reDeposit').value = r?.deposit ? fmtNumInput(r.deposit) : '';
+    $('reRent').value = r?.rent ? fmtNumInput(r.rent) : '';
     $('reAccount').value = r?.account || '';
     $('reKind').value = r?.kind || '상가';
     $('rePayDay').value = r?.payDay || '';
@@ -1337,8 +1367,8 @@
     const old = editingRentalId ? state.rentals.find(x => x.id === editingRentalId) : null;
     const rec = {
       id: editingRentalId || 'rt_' + Date.now(),
-      name, addr: $('reAddr').value.trim(), tenant: $('reTenant').value.trim(), phone: $('rePhone').value.trim(),
-      deposit: Number($('reDeposit').value || 0), rent: Number($('reRent').value || 0),
+      name, addr: $('reAddr').value.trim(), tenant: $('reTenant').value.trim(), phone: fmtPhone($('rePhone').value),
+      deposit: parseNum($('reDeposit').value), rent: parseNum($('reRent').value),
       account: $('reAccount').value.trim(), kind: $('reKind').value, payDay: $('rePayDay').value.trim(),
       assetId: $('reAssetId').value || '',
       memo: $('reMemo').value.trim(), docs: old?.docs || {}, createdAt: old?.createdAt || Date.now(), updatedAt: Date.now()
@@ -1417,7 +1447,7 @@
     $('teDate').value = t?.date || '';
     $('teRepeat').value = t?.repeat || 'year';
     $('teKind').value = t?.kind || '부가세';
-    $('teAmount').value = t?.amount || '';
+    $('teAmount').value = t?.amount ? fmtNumInput(t.amount) : '';
     $('teMemo').value = t?.memo || '';
     $('taxEditOverlay').classList.add('open');
   }
@@ -1434,7 +1464,7 @@
     const old = editingTaxId ? state.taxes.find(x => x.id === editingTaxId) : null;
     await putItem(STORES.taxes, {
       id: editingTaxId || 'tx_' + Date.now(), title, date, repeat: $('teRepeat').value,
-      kind: $('teKind').value, amount: Number($('teAmount').value || 0),
+      kind: $('teKind').value, amount: parseNum($('teAmount').value),
       memo: $('teMemo').value.trim(), done: old?.done || false, updatedAt: Date.now()
     });
     $('taxEditOverlay').classList.remove('open'); showToast('저장됨'); render();
@@ -1765,7 +1795,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_sec6')) { sessionStorage.setItem('jd_reloaded_sec6', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec7')) { sessionStorage.setItem('jd_reloaded_sec7', '1'); location.reload(); } } catch {}
     });
   }
 
