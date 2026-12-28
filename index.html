@@ -500,16 +500,17 @@
       </div>
       <div class="field"><label>⑦ 임대료 받는 계좌</label><input id="reAccount" placeholder="예: 농협 302-0000-0000-00"></div>
       <div class="field-row">
-        <div class="field"><label>구분</label>
-          <select id="reKind"><option value="상가">상가</option><option value="주택">주택</option><option value="토지">토지</option><option value="창고">창고</option></select>
-        </div>
+        <div class="field"><label>임차시작일</label><input id="reStartDate" type="date"></div>
         <div class="field"><label>매월 납부일 (일)</label><input id="rePayDay" type="number" min="1" max="31" placeholder="25"></div>
+      </div>
+      <div class="field"><label>구분</label>
+        <select id="reKind"><option value="상가">상가</option><option value="주택">주택</option><option value="토지">토지</option><option value="창고">창고</option></select>
       </div>
       <div class="field"><label>연결할 보유 자산 (선택)</label>
         <select id="reAssetId"><option value="">연결 안 함</option></select>
       </div>
       <div class="field"><label>계약 메모 (만기일·관리비 등)</label><textarea id="reMemo" placeholder="계약 만기, 특약, VAT 별도 여부 등"></textarea></div>
-      <div class="privacy-note">※ 입력한 정보와 ⑧ 첨부서류(계약서·신분증·계좌사본)는 외부로 전송되지 않고 이 휴대폰 안에만 저장됩니다.</div>
+      <div class="privacy-note">※ 입력한 정보와 ⑧ 첨부서류·사진(총 6칸)은 외부로 전송되지 않고 이 휴대폰 안에만 저장됩니다.</div>
     </div>
     <div class="sheet-foot">
       <button class="btn-flat btn-muted" id="reCancelBtn">취소</button>
@@ -1062,7 +1063,7 @@
       }
       const paid = isPaid(r.id, curMonth);
       const docs = r.docs || {};
-      const docCount = ['contract','idcard','bank'].filter(k => docs[k]).length;
+      const docCount = ['contract','idcard','bank','photo1','photo2','photo3'].filter(k => docs[k]).length;
       const areaKey = extractAreaKey(`${r.addr || ''} ${r.name || ''}`);
       const cardColor = g.cls || areaColorClass(areaKey);
       const btn = document.createElement('button');
@@ -1074,7 +1075,7 @@
         </div>
         <div class="item-right">
           <span class="badge ${paid?'ok':'danger'}">${paid?'입금완료':'미입금'}</span>
-          <span class="tiny-note">서류 ${docCount}/3</span>
+          <span class="tiny-note">서류 ${docCount}/6</span>
         </div>`;
       btn.onclick = () => openRentalCard(r.id);
       wrap.appendChild(btn);
@@ -1201,17 +1202,21 @@
           <div><div class="kv-l">⑥ 임대료 (월)</div><div class="kv-v">${r.rent ? fmtWon(r.rent) : '미입력'}${r.payDay ? ` <span style="font-size:12px;color:var(--quiet)">(매월 ${r.payDay}일)</span>` : ''}</div></div>
           <span class="badge ${paid?'ok':'danger'}">${curMonth} ${paid?'입금완료':'미입금'}</span>
         </div>
+        <div class="kv-row"><div><div class="kv-l">임차시작일</div><div class="kv-v">${esc(r.startDate || '미입력')}</div></div></div>
         <div class="kv-row">
           <div><div class="kv-l">⑦ 임대료 받는 계좌</div><div class="kv-v">${esc(r.account || '미입력')}</div></div>
           ${r.account ? `<button class="mini-btn" id="copyAcctBtn">복사</button>` : ''}
         </div>
         ${r.memo ? `<div class="kv-row"><div><div class="kv-l">메모</div><div class="kv-v" style="font-size:14px;font-weight:600;white-space:pre-wrap">${esc(r.memo)}</div></div></div>` : ''}
       </div>
-      <div class="sec-head" style="margin-top:4px"><span>⑧ 첨부서류 (터치해서 보기 / 사진·PDF 추가)</span></div>
+      <div class="sec-head" style="margin-top:4px"><span>⑧ 첨부서류 · 사진 (최대 6개 · 터치해서 확대 보기)</span></div>
       <div class="doc-grid">
         ${slotHtml('contract', '계약서')}
         ${slotHtml('idcard', '신분증')}
         ${slotHtml('bank', '계좌사본')}
+        ${slotHtml('photo1', '추가사진 1')}
+        ${slotHtml('photo2', '추가사진 2')}
+        ${slotHtml('photo3', '추가사진 3')}
       </div>
       <div class="privacy-note">신분증·계약서·계좌사본은 외부로 전송되지 않고 이 휴대폰 안에만 안전하게 저장됩니다.</div>`;
 
@@ -1261,6 +1266,7 @@
   // ===== Doc Upload & Viewer (Rental + Asset Docs) =====
   const SLOT_NAMES = {
     contract: '계약서', idcard: '신분증', bank: '계좌사본',
+    photo1: '추가사진 1', photo2: '추가사진 2', photo3: '추가사진 3',
     deed: '등기부등본', reg: '차량등록증', ins: '보험증권'
   };
   $('docFileInput').onchange = async (e) => {
@@ -1448,6 +1454,7 @@
     $('reRent').value = r?.rent ? fmtNumInput(r.rent) : '';
     $('reAccount').value = r?.account || '';
     $('reKind').value = r?.kind || '상가';
+    $('reStartDate').value = r?.startDate || '';
     $('rePayDay').value = r?.payDay || '';
     const reAssetOpts = ['<option value="">연결 안 함</option>']
       .concat(state.assets.map(a => `<option value="${esc(a.id)}">${a.type==='자동차'?'🚗':'🏠'} ${esc(a.name)}</option>`));
@@ -1464,7 +1471,7 @@
       id: editingRentalId || 'rt_' + Date.now(),
       name, addr: $('reAddr').value.trim(), tenant: $('reTenant').value.trim(), phone: fmtPhone($('rePhone').value),
       deposit: parseNum($('reDeposit').value), rent: parseNum($('reRent').value),
-      account: $('reAccount').value.trim(), kind: $('reKind').value, payDay: $('rePayDay').value.trim(),
+      account: $('reAccount').value.trim(), kind: $('reKind').value, startDate: $('reStartDate').value || '', payDay: $('rePayDay').value.trim(),
       assetId: $('reAssetId').value || '',
       memo: $('reMemo').value.trim(), docs: old?.docs || {}, createdAt: old?.createdAt || Date.now(), updatedAt: Date.now()
     };
@@ -1890,7 +1897,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_sec8')) { sessionStorage.setItem('jd_reloaded_sec8', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec9')) { sessionStorage.setItem('jd_reloaded_sec9', '1'); location.reload(); } } catch {}
     });
   }
 
