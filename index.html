@@ -117,6 +117,10 @@
   }
   .ov-item:first-child { border-top: none; }
   .ov-item:active { background: var(--fill); }
+  .ov-item.car { flex-wrap: wrap; row-gap: 3px; }
+  .ov-dates { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; padding-left: 19px; }
+  .ov-due { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 5px; background: var(--fill); color: var(--quiet); white-space: nowrap; }
+  .ov-due.soon { background: #FDE8E8; color: #C62828; font-weight: 800; }
   .ov-item.vacant { background: #FFF2E6; color: #9A4A0B; }
   .ov-item.vacant .ov-name { font-weight: 800; }
   .ov-tag { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 5px; background: #F08A24; color: #fff; flex-shrink: 0; }
@@ -597,8 +601,12 @@
       <div class="field"><label>자산 이름 *</label><input id="aeName" placeholder="예: 율곡동 상가·토지 / SM7 (12가1234)"></div>
       <div class="field"><label>위치 / 차량번호</label><input id="aeSub" placeholder="예: 김천시 율곡동 / 12가1234"></div>
       <div class="field"><label>관련 세금 (콤마 구분)</label><input id="aeTaxes" placeholder="예: 재산세(7·9월), 종부세(12월) / 자동차세(6·12월)"></div>
+      <div class="field-row" id="aeCarDatesRow" style="display:none">
+        <div class="field"><label>🚗 보험 만기일</label><input id="aeInsDate" type="date"></div>
+        <div class="field"><label>🚗 자동차 검사일</label><input id="aeInspDate" type="date"></div>
+      </div>
       <div class="field-row">
-        <div class="field"><label>보험 만기 / 검사일</label><input id="aeDueDate" type="date"></div>
+        <div class="field" id="aeDueWrap"><label>보험 만기 / 검사일</label><input id="aeDueDate" type="date"></div>
         <div class="field"><label>지분 / 메모</label><input id="aeMemo" placeholder="예: 지분 50%"></div>
       </div>
       <div class="field"><label>상세 메모</label><textarea id="aeNotes" placeholder="공시가격, 보험사, 검사소 등"></textarea></div>
@@ -981,7 +989,18 @@
           html += `<div class="ov-grp">${isCar ? '🚗 자동차' : '🏠 부동산'}</div>`;
         }
         n++;
-        html += `<button class="ov-item" data-aid="${esc(a.id)}"><span class="ov-num">${n}</span><span class="ov-name">${esc(a.name)}</span></button>`;
+        if (isCar) {
+          const insD = a.insDate || a.dueDate || '';
+          const inspD = a.inspDate || '';
+          const fmtShort = (d) => d ? d.slice(2).replace(/-/g, '.') : '';
+          const isSoon = (d) => { if (!d) return false; const du = daysUntil(d); return du !== null && du <= 30; };
+          const badges = [];
+          if (insD) badges.push(`<span class="ov-due ${isSoon(insD) ? 'soon' : ''}">보험 ${fmtShort(insD)}</span>`);
+          if (inspD) badges.push(`<span class="ov-due ${isSoon(inspD) ? 'soon' : ''}">검사 ${fmtShort(inspD)}</span>`);
+          html += `<button class="ov-item car" data-aid="${esc(a.id)}"><span class="ov-num">${n}</span><span class="ov-name">${esc(a.name)}</span>${badges.length ? `<span class="ov-dates">${badges.join('')}</span>` : ''}</button>`;
+        } else {
+          html += `<button class="ov-item" data-aid="${esc(a.id)}"><span class="ov-num">${n}</span><span class="ov-name">${esc(a.name)}</span></button>`;
+        }
       });
       aWrap.innerHTML = html;
       aWrap.querySelectorAll('.ov-item').forEach(b => b.onclick = () => openAssetEdit(b.dataset.aid));
@@ -1657,6 +1676,13 @@
     });
   }
 
+  function syncAeTypeUi() {
+    const isCar = $('aeType').value === '자동차';
+    $('aeCarDatesRow').style.display = isCar ? '' : 'none';
+    $('aeDueWrap').style.display = isCar ? 'none' : '';
+  }
+  $('aeType').onchange = syncAeTypeUi;
+
   function openAssetEdit(id) {
     editingAssetId = id;
     const a = id ? state.assets.find(x => x.id === id) : null;
@@ -1668,8 +1694,11 @@
     $('aeSub').value = a?.sub || '';
     $('aeTaxes').value = a?.taxes || '';
     $('aeDueDate').value = a?.dueDate || '';
+    $('aeInsDate').value = a?.insDate || (a?.type === '자동차' ? (a?.dueDate || '') : '');
+    $('aeInspDate').value = a?.inspDate || '';
     $('aeMemo').value = a?.memo || '';
     $('aeNotes').value = a?.notes || '';
+    syncAeTypeUi();
     renderAssetDocs(id);
     $('assetEditOverlay').classList.add('open');
   }
@@ -1683,11 +1712,16 @@
   $('aeSaveBtn').onclick = async () => {
     const name = $('aeName').value.trim(); if (!name) { showToast('자산 이름을 입력해 주세요'); $('aeName').focus(); return; }
     const old = editingAssetId ? state.assets.find(x => x.id === editingAssetId) : null;
+    const isCar = $('aeType').value === '자동차';
+    const insDate = isCar ? $('aeInsDate').value : '';
+    const inspDate = isCar ? $('aeInspDate').value : '';
     await putItem(STORES.assets, {
       id: editingAssetId || 'as_' + Date.now(),
       type: $('aeType').value, owner: $('aeOwner').value, name,
       sub: $('aeSub').value.trim(), taxes: $('aeTaxes').value.trim(),
-      dueDate: $('aeDueDate').value, memo: $('aeMemo').value.trim(), notes: $('aeNotes').value.trim(),
+      dueDate: isCar ? (insDate || inspDate || '') : $('aeDueDate').value,
+      insDate, inspDate,
+      memo: $('aeMemo').value.trim(), notes: $('aeNotes').value.trim(),
       docs: old?.docs || {},
       updatedAt: Date.now()
     });
@@ -2051,7 +2085,7 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      try { if (!sessionStorage.getItem('jd_reloaded_sec11')) { sessionStorage.setItem('jd_reloaded_sec11', '1'); location.reload(); } } catch {}
+      try { if (!sessionStorage.getItem('jd_reloaded_sec12')) { sessionStorage.setItem('jd_reloaded_sec12', '1'); location.reload(); } } catch {}
     });
   }
 
