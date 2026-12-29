@@ -611,7 +611,7 @@
       </div>
       <div class="field"><label>상세 메모</label><textarea id="aeNotes" placeholder="공시가격, 보험사, 검사소 등"></textarea></div>
       <div id="aeDocsSection" style="display:none">
-        <div class="sec-head" style="margin-top:6px"><span>📎 자산 서류 (등기부 · 등록증 · 보험증권)</span></div>
+        <div class="sec-head" style="margin-top:6px"><span>📎 자산 서류 · 사진 (최대 6개 · 터치해서 확대 보기)</span></div>
         <div class="doc-grid" id="aeDocGrid"></div>
       </div>
     </div>
@@ -1659,7 +1659,9 @@
     if (!a) { $('aeDocsSection').style.display = 'none'; return; }
     $('aeDocsSection').style.display = '';
     const docs = a.docs || {};
-    const slots = a.type === '자동차' ? [['reg','차량등록증'], ['ins','보험증권'], ['contract','기타서류']] : [['deed','등기부등본'], ['ins','보험증권'], ['contract','계약서']];
+    const slots = a.type === '자동차'
+      ? [['reg','차량등록증'], ['ins','보험증권'], ['contract','기타서류'], ['photo1','추가사진 1'], ['photo2','추가사진 2'], ['photo3','추가사진 3']]
+      : [['deed','등기부등본'], ['ins','보험증권'], ['contract','계약서'], ['photo1','추가사진 1'], ['photo2','추가사진 2'], ['photo3','추가사진 3']];
     $('aeDocGrid').innerHTML = slots.map(([slot, label]) => {
       const d = docs[slot]; const ok = Boolean(d);
       const thumb = ok ? (d.type === 'pdf' ? 'PDF' : `<img src="${d.dataUrl}" alt="${label}">`) : '+';
